@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <Rcpp.h>
 #include <RcppCommon.h>
 using namespace Rcpp;
 
