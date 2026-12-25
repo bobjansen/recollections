@@ -127,7 +127,7 @@ microbenchmark::microbenchmark(
 keys <- vapply(inputData, digest::digest, character(1L))
 
 microbenchmark::microbenchmark(
-  recollections = dictionary(keys, inputData),
+  recollections = dictionary(keys = keys, values = inputData),
   data.table = {
     dtMap <- data.table(Key = keys, Value = inputData)
     setkeyv(dtMap, 'Key')
@@ -138,7 +138,7 @@ microbenchmark::microbenchmark(
 
 dtMap <- data.table(Key = keys, Value = inputData)
 setkeyv(dtMap, 'Key')
-dict <- dictionary(keys, inputData)
+dict <- dictionary(keys = keys, values = inputData)
 names(inputData) <- keys
 
 key1 <- keys[[as.integer(length(keys) / 4L)]]

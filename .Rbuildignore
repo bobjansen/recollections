@@ -6,3 +6,6 @@
 ^\.Rproj\.user$
 benchmarks_cache
 ^.*\.tar\.gz$
+
+^plans$
+^benchmarks$

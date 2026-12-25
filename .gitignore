@@ -9,3 +9,5 @@ renv.lock
 *.so
 recollections.Rcheck
 vignettes/benchmarks_cache
+
+/inst/doc/benchmarks.html
