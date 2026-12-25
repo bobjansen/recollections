@@ -7,3 +7,4 @@ graphs/build_order,Schedule parallel build stages,"dictionary, counter, update",
 streams/inventory,Ignore duplicate shipment events,"set, hasKey, counter, update, keys, values",streams/inventory.R
 streams/slow_requests,Keep the slowest requests,"boundedPriorityQueue, setValue, size, empty, topAndPop",streams/slow_requests.R
 aoc/2025/day07,Laboratories,"counter, keys, values, sum",advent-of-code/2025/day07.R
+graphs/maze,Shortest path through a maze,"deque, pushRight, popLeft, empty, set, hasKey, update",graphs/maze.R

@@ -62,3 +62,9 @@ if (requireNamespace("bit64", quietly = TRUE)) {
 # the middle. Repeating the pair of rows doubles the middle path count.
 large_grid <- c("..S..", rep(c("..^..", ".^.^."), 52))
 expect_error(lab$laboratories(large_grid), pattern = "integer64")
+
+expect_identical(showcase("graphs/maze"), 8L)
+maze <- load_example("graphs/maze")
+expect_identical(maze$maze_distance("SE"), 1L)
+expect_identical(maze$maze_distance(c("S#", "#E")), NA_integer_)
+expect_identical(maze$maze_distance(c("S..", "...", "..E")), 4L)

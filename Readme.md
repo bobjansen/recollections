@@ -20,6 +20,7 @@ small example in a private environment and returns its result. Use
 
 | Try with `showcase(id)` | What the example demonstrates |
 |---|---|
+| `graphs/maze` | Find a shortest path using a deque and a visited set, one layer at a time. |
 | `graphs/build_order` | Find tasks that can run together and detect dependency cycles. |
 | `streams/inventory` | Ignore retried shipments and apply signed quantities to stock. |
 | `streams/slow_requests` | Keep the three slowest requests across batches, resolving ties by arrival. |
@@ -270,6 +271,56 @@ uses a fixed menu. A counter also accepts new items as they appear.
 
 </details>
 
+### Deque
+
+A double-ended queue can serve as a FIFO queue, a stack or a rolling window.
+Pushes preserve the input order. Pops return items in the order they leave.
+
+```r
+library(recollections)
+q <- deque(3:4)
+pushLeft(q, 1:2)
+pushRight(q, 5:6)
+popLeft(q, 2)         # 1 2
+peekRight(q, 2)       # 6 5
+popRight(q)           # 6
+values(q)             # 3 4 5
+popLeft(q, NULL)      # drain the queue
+```
+
+With a capacity, a push evicts items from the opposite end. The buffer
+reuses space as the window advances.
+
+```r
+recent <- deque(type = "double", maxlen = 3)
+pushRight(recent, c(20.1, 21.3))
+pushRight(recent, c(21.9, 22.4))
+values(recent)        # 21.3 21.9 22.4
+showcase("graphs/maze")  # 8 steps
+```
+
+Initial vectors infer their storage type. Options are logical, integer,
+double, character, integer64 (with bit64) and list. An empty `deque()` stores
+list elements. Use `pushRight(q, list(object))` on a list deque to enqueue
+an entire object. Pops from a list deque always return a list.
+
+The [maze solver](inst/showcases/graphs/maze.R) drains the current layer in
+one call and enqueues unseen neighbors in batches. Batching matters when
+each item would otherwise require a separate call from R into C++. See the
+[deque benchmark](benchmarks/deque.R) for a comparison with an indexed R
+vector, Rcpp Modules, external pointers and a loop in C++.
+
+For a rolling window of 10,000 integers updated with 1,000 batches of 1,000,
+the local medians were **1.81 ms** for the bounded deque, **4.13 ms** for
+a preallocated R ring buffer specialized to aligned batches, and **41.80 ms**
+for repeated `tail(c(window, batch), capacity)`. All three returned the same
+window over 11 runs on Linux with R 4.5.2.
+
+Scalar calls have a cost. In a separate FIFO test, individually pushing
+and popping 10,000 integers took 25.69 ms with the deque and 0.67 ms with
+manual indices into a preallocated R vector. The deque took 0.035 ms when
+the same work was done with one batch push and one batch pop.
+
 ### Set
 
 Which visitors are new today? A set keeps each ID once, even when a visitor
@@ -422,6 +473,7 @@ Use `help(package = "recollections")` for the function reference.
 |:---|:---|
 | Inspect a collection | `length()`, `values()`, `size()`, `empty()`, `keys()`, `toList()` |
 | Read or change entries | `hasKey()`, `getValue()`, `setValue()`, `update()`, `delete()`, `clear()` |
+| Work at either end of a deque | `pushLeft()`, `pushRight()`, `popLeft()`, `popRight()`, `peekLeft()`, `peekRight()` |
 | Transform a dictionary | `map()`, `filter()` |
 | Work with queues | `push()`, `top()`, `pop()`, `topAndPop()` |
 | Read a sequence | `peek()`, `nextItem()`, `take()`, `takeWhile()` |
