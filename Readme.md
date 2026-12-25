@@ -7,9 +7,11 @@ Very much a work in progress.
 
 # Supported data structures
 
-At the moment recollections exposes the following C++ STL data structures to R:
+Source builds require C++17. The counter uses the bundled headers from
+[ankerl::unordered_dense 5.5.0](https://github.com/martinus/unordered_dense/tree/v5.5.0).
 
-- Bounded priority queue based on `std::map`
+- Counter with a dense hash index and contiguous integer counts
+- Bounded priority queue based on `std::multimap`
 - Dictionary (hash table) based on `std::unordered_map`
 - Priority queue based on `std::priority_queue`
 - String Builder (custom implementation based on `std::vector<std::string>`

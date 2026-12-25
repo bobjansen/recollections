@@ -76,3 +76,19 @@ expect_error(update(expired, "a"), pattern = "Invalid or expired counter pointer
 expect_error(size(structure(list(), class = "Counter")), pattern = "Invalid or expired")
 expect_error(size(structure(new("externalptr"), class = "Counter")), pattern = "Invalid or expired")
 expect_identical(alias["a"], 6L)
+
+# Grow both the persistent index and the pending batch, then reuse after clear.
+mixed <- counter(a = -2L, b = 7L)
+update(mixed, c(many, "a", rev(many), "a"))
+mixed[many[1]] <- 12L
+listed <- toList(mixed)
+expect_identical(names(listed), keys(mixed))
+expect_identical(unname(unlist(listed)), mixed[keys(mixed)])
+expect_identical(mixed[c("a", "b", many[1:2])], c(0L, 7L, 12L, 2L))
+expect_equal(sum(mixed), 2 * length(many) + 17)
+clear(mixed)
+expect_identical(keys(mixed), character())
+expect_identical(toList(mixed), list())
+mixed["b"] <- 3L
+update(mixed, c("b", "fresh"))
+expect_identical(mixed[c("a", "b", "fresh", many[1])], c(0L, 4L, 1L, 0L))

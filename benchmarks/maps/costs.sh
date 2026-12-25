@@ -9,6 +9,7 @@ echo 'backend,layout,keys,allocations,retained_bytes,peak_bytes,update_allocatio
 echo 'backend,user_seconds,compiler_peak_kib' > "$out/compile.csv"
 mkdir -p "$out/costs"
 cp src/counter.cpp benchmarks/maps/*.hpp "$out/costs/"
+cp -r src/vendor "$out/costs/"
 for backend in std boost ankerl tessil; do
   for layout in direct index; do
     g++ -O2 -std=c++17 "${includes[@]}" -include "$out/$backend-$layout.hpp" \

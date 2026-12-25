@@ -3,19 +3,42 @@
 #include <climits>
 #include <cstdint>
 #include <string>
-#include <unordered_map>
+#include <vector>
 #include <Rcpp.h>
+#include "vendor/ankerl/unordered_dense.h"
 
 class NativeCounter {
-  std::unordered_map<std::string, int> counts;
+  using Index = std::uint32_t;
+  ankerl::unordered_dense::map<std::string, Index> positions;
+  std::vector<int> counts;
+
+  int lookup(const std::string& key) const {
+    auto it = positions.find(key);
+    return it == positions.end() ? 0 : counts[it->second];
+  }
+
+  // Positions survive growth of either container. Only clear() removes keys.
+  Index position(const std::string& key, const NativeCounter* initial = nullptr) {
+    auto it = positions.find(key);
+    if (it != positions.end()) return it->second;
+    if (counts.size() >= UINT32_MAX) Rcpp::stop("Too many distinct counter keys");
+    const auto index = static_cast<Index>(counts.size());
+    counts.push_back(initial ? initial->lookup(key) : 0);
+    try {
+      positions.emplace(key, index);
+    } catch (...) {
+      counts.pop_back();
+      throw;
+    }
+    return index;
+  }
 
 public:
   void update(Rcpp::CharacterVector items) {
-    // Check the whole batch before mutating, including repeated keys.
-    std::unordered_map<std::string, int> pending;
-    // R interns strings. Cache recent lookups only while this vector owns
-    // the strings. A collision just falls back to the full string lookup.
-    struct Entry { SEXP item; int* count; };
+    // Validate the entire batch for overflow before changing existing counts.
+    NativeCounter pending;
+    // R interns strings. Cache indices only while the input owns the strings.
+    struct Entry { SEXP item; Index index; };
     Entry cache[1024] = {};
     SEXP input = items;
     const auto data = static_cast<const SEXP*>(DATAPTR_OR_NULL(input));
@@ -26,61 +49,57 @@ public:
       if (item == NA_STRING) continue;
       auto& slot = cache[(reinterpret_cast<std::uintptr_t>(item) >> 4) % 1024];
       if (!data || slot.item != item) {
-        std::string key(CHAR(item));
-        auto it = pending.find(key);
-        if (it == pending.end()) {
-          auto current = counts.find(key);
-          it = pending.emplace(key, current == counts.end() ? 0 : current->second).first;
-        }
-        // unordered_map rehashing preserves pointers to elements.
-        slot = {item, &it->second};
+        slot = {item, pending.position(CHAR(item), this)};
       }
-      if (*slot.count == INT_MAX) Rcpp::stop("Counter overflow");
-      ++*slot.count;
+      int& count = pending.counts[slot.index];
+      if (count == INT_MAX) Rcpp::stop("Counter overflow");
+      ++count;
     }
-    if (counts.empty()) {
-      counts.swap(pending);
+    if (empty()) {
+      positions.swap(pending.positions);
+      counts.swap(pending.counts);
       return;
     }
-    for (const auto& kv : pending) counts[kv.first] = kv.second;
+    for (const auto& kv : pending.positions) {
+      insert(kv.first, pending.counts[kv.second]);
+    }
   }
 
-  void insert(std::string key, int value) {
+  void insert(const std::string& key, int value) {
     if (value == NA_INTEGER) Rcpp::stop("Missing count");
-    counts[key] = value;
+    const auto index = position(key);
+    counts[index] = value;
   }
 
   Rcpp::IntegerVector at(const std::vector<std::string>& keys) const {
     Rcpp::IntegerVector result(keys.size());
-    for (size_t i = 0; i < keys.size(); ++i) {
-      auto it = counts.find(keys[i]);
-      if (it != counts.end()) result[i] = it->second;
-    }
+    for (size_t i = 0; i < keys.size(); ++i) result[i] = lookup(keys[i]);
     return result;
   }
 
   Rcpp::CharacterVector keys() const {
-    Rcpp::CharacterVector result(counts.size());
-    R_xlen_t i = 0;
-    for (const auto& kv : counts) result[i++] = kv.first;
+    Rcpp::CharacterVector result(size());
+    for (const auto& kv : positions) result[kv.second] = kv.first;
     return result;
   }
 
   Rcpp::List list() const {
-    Rcpp::List result(counts.size());
-    R_xlen_t i = 0;
-    for (const auto& kv : counts) result[i++] = kv.second;
+    Rcpp::List result(size());
+    for (size_t i = 0; i < size(); ++i) result[i] = counts[i];
     if (!empty()) result.attr("names") = keys();
     return result;
   }
 
   double total() const {
     double sum = 0;
-    for (const auto& kv : counts) sum += kv.second;
+    for (int count : counts) sum += count;
     return sum;
   }
 
-  void clear() { counts.clear(); }
+  void clear() {
+    positions.clear();
+    counts.clear();
+  }
   bool empty() const { return counts.empty(); }
   size_t size() const { return counts.size(); }
 };

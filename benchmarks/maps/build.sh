@@ -11,6 +11,7 @@ pkg="$out/pkg"
 mkdir -p "$pkg/src"
 cp -r DESCRIPTION NAMESPACE R inst tests man "$pkg/"
 cp src/*.{cpp,h} src/Makevars "$pkg/src/"
+cp -r src/vendor "$pkg/src/"
 cp benchmarks/maps/*.hpp "$pkg/src/"
 build() {
   local lib="$out/$1"

@@ -1,7 +1,8 @@
 # Counter map experiment
 
-These are isolated Linux benchmark builds of recollections at 4b132fc.
-The package itself does not depend on these headers. Each variant keeps
+The recorded Linux measurements used the standard-library counter at 4b132fc.
+Check out 9596612 to rerun that baseline. On the current branch the production
+build uses the bundled ankerl headers in src/vendor. Each variant keeps
 the production XPtr bindings and runs the package tests before measurement.
 
 ## Reproduce
@@ -14,7 +15,7 @@ and GCC installed. Use paths without spaces.
 
 ```sh
 export BH_INCLUDE=$(Rscript --vanilla -e 'cat(system.file("include", package="BH"))')
-export ANKERL_INCLUDE=/path/to/unordered_dense-5.5.0/include
+export ANKERL_INCLUDE="$PWD/src/vendor" # or the upstream include directory for 9596612
 export TSL_INCLUDE=/path/to/robin-map-1.4.1/include
 out=$(mktemp -d)
 bash benchmarks/maps/build.sh "$out"
@@ -27,7 +28,7 @@ The CSV files in results/ are from this run. No dependency archives are vendored
 
 ## Reading the results
 
-- production is the unchanged std::unordered_map with cached pointers.
+- production uses the checkout’s counter. In the archived CSVs this was std::unordered_map with cached pointers.
 - direct stores counts in the map and performs a lookup for every observation.
 - index stores uint32 indices in the map and counts in a separate vector.
 - cached adds the 1,024-slot R string cache to index. It keeps indices across
