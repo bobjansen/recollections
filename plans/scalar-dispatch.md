@@ -1,13 +1,10 @@
 # Scalar dispatch in recollections
 
-## Recommendation
+## Status
 
-Keep the public functions and S3 methods. Shorten the path from those
-functions to the registered native routines for common inputs. Start with
-Deque and numeric Set and Dictionary operations. Keep conversion, UTF-8
-normalization, missing-key checks and typed defaults. Leave Rcpp's generated
-files alone. The [prototype patch](../benchmarks/scalar_dispatch.patch)
-changes only handwritten R functions in a temporary build.
+Stage 1 landed in cd72f8d. The tables below compare the original package
+with the R changes now in use. The [stage 2 experiment](#stage-2-native-scalar-lookups)
+is isolated in a benchmark patch. Both stages retain the public API and S3.
 
 Prefer batch algorithms wherever callers have a natural batch. For 10,000
 integer enqueues and dequeues, the prototype saved 11 ms. A preallocated
@@ -50,8 +47,8 @@ paths skip some public validation and are measurement controls only.
   can be checked for range and converted without setting up a warning handler.
   Input needing special handling still goes through the original helpers.
 - The trade-off is more coupling to the registered symbol names and some
-  duplicated type checks. Before adopting the patch, cover conversion
-  boundaries and ensure new key types update the fast paths as well.
+  duplicated type checks. Regression tests now cover conversion
+  boundaries. New key types will need to update the fast paths as well.
 
 ## Workloads
 
@@ -83,24 +80,67 @@ layer still makes several calls. Character Set membership barely changed.
 Treat small differences in the bulk rows as inconclusive. The benchmark
 covers specific read and queue paths, not all mutations or all data types.
 
+## Stage 2 native scalar lookups
+
+I recommend adopting the [native prototype](../benchmarks/scalar_native.patch)
+for Dictionary indexing and Set membership after reviewing the duplicated
+conversion rules. These are additional gains over stage 1. Counter and Deque
+are unchanged. Keep vectorized operations as the first choice for batches.
+
+Median milliseconds over 11 runs on the same machine. Each lookup row has
+10,000 queries, half hits except for the list row, which uses all hits.
+The maze rows measure complete traversals.
+
+| Workload | Stage 1 | Native prototype |
+|---|---:|---:|
+| Dictionary, integer keys | 26.18 | 13.90 |
+| Dictionary, double keys | 26.17 | 14.98 |
+| Dictionary, whole doubles against integer keys | 45.36 | 14.82 |
+| Dictionary, ASCII character keys | 34.94 | 15.99 |
+| Dictionary, integer keys and list values | 33.02 | 13.83 |
+| Set, integer keys | 20.28 | 16.81 |
+| Set, whole doubles against integer keys | 54.34 | 15.96 |
+| Set, ASCII character keys | 41.00 | 18.24 |
+| Dictionary, integer batch | 0.221 | 0.214 |
+| Set, integer batch | 0.118 | 0.120 |
+| Scalar maze traversal | 15.88 | 13.80 |
+| Layer-at-a-time maze traversal | 1.85 | 1.86 |
+
+The prototype combines scalar conversion, probing and typed missing values
+in one checked native call. It accepts plain integers, doubles and ASCII
+or UTF-8 strings. Other encodings, classed inputs and invalid keys use the
+existing R path for normalization, warnings and errors. Vector inputs and
+explicit `getValue()` calls retain the existing lookup implementation.
+The measured batch differences were small relative to run-to-run variation.
+
+The first version fell back to R for list dictionaries, increasing the
+list workload to 36.76 ms. The revised version returns a one-element list
+and unwraps it in R. This leaves a bare native NULL available to signal
+fallback even when a stored value is NULL. Both builds passed 1,037 tests.
+Before shipping, add permanent scalar versus batch comparisons for nested
+list values, stored NULLs, signed zero, encodings and invalid conversions.
+The package check covered stage 1 only.
+
 ## Reproduce
 
 From the repository root at the revision containing this investigation,
 with Rcpp, tinytest, microbenchmark, bit64, a C++17 toolchain and patch available:
 
 ```sh
-bash benchmarks/scalar_dispatch.sh
+bash benchmarks/scalar_dispatch.sh stage1
+bash benchmarks/scalar_dispatch.sh native
 ```
 
 The script copies package sources into a fresh temporary directory, builds
-the baseline, applies the patch to the copy and installs the prototype into
-a second library. It runs the package tests and both benchmarks in separate
+two versions and installs each in a separate library. The stage1 mode
+reverses and reapplies the [R patch](../benchmarks/scalar_dispatch.patch).
+The native mode starts with stage 1 and regenerates Rcpp bindings in the
+temporary copy after applying the C++ experiment. It runs the package tests and both benchmarks in separate
 R sessions for each build. It prints the temporary directory containing
 the libraries, logs, medians and quartiles. It does not modify the checkout.
-The patch targets the package at b0fa049. Once these paths change, use the
-investigation revision to reproduce the original experiment.
+Use af32049 for the original stage 1 experiment with its original runner.
 
-The recorded run used R 4.5.2, Rcpp 1.1.1, GCC 15.2 with -O2 and an
+The original stage 1 run used R 4.5.2, Rcpp 1.1.1, GCC 15.2 with -O2 and an
 Intel i7-13700. The native shared libraries were byte-identical.
 Both builds passed all 981 tests. The dispatch probe uses 11 randomized
 rounds of 10,000 operations per path after warmup. The workload probe

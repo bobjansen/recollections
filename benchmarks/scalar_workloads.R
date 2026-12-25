@@ -74,6 +74,9 @@ set.seed(173)
 x <- sample.int(10000L)
 domain <- seq_len(5000L)
 d <- dictionary(keys = domain, values = domain)
+dl <- dictionary(keys = domain, values = as.list(domain))
+list_keys <- rep(domain, 2L)
+df <- dictionary(keys = as.double(domain), values = domain)
 s <- set(domain)
 freq <- counter(domain)
 f <- as.double(x)
@@ -95,6 +98,8 @@ stopifnot(identical(fifo(x), x), identical(indexed(x), x),
           identical(batched(x, 32L), x), identical(batched(x, length(x)), x),
           identical(scalar_maze(lines), 62L), identical(solver$maze_distance(lines), 62L),
           identical(lookup(d, x), matches), identical(lookup(d, f), matches),
+          identical(lookup(dl, list_keys), list_keys), identical(lookup(df, f), matches),
+          identical(membership(s, x), hits),
           identical(lookup(dc, chars), matches), identical(membership(s, f), hits),
           identical(membership(sc, chars), hits), identical(lookup(cc, chars), as.integer(hits)),
           identical(hasKey(s, x), hits), identical(d[x], matches),
@@ -104,6 +109,8 @@ runs <- microbenchmark(
   preallocated = indexed(x), fifo = fifo(x), blocks32 = batched(x, 32L),
   one_batch = batched(x, length(x)), scalar_bfs = scalar_maze(lines),
   layer_bfs = solver$maze_distance(lines),
+  dict_list_hits = lookup(dl, list_keys), dict_double = lookup(df, f),
+  set_int = membership(s, x),
   dict_int = lookup(d, x), dict_double_to_int = lookup(d, f),
   dict_chr = lookup(dc, chars), set_double_to_int = membership(s, f),
   set_chr = membership(sc, chars), counter_chr = lookup(cc, chars),

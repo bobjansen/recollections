@@ -1,0 +1,130 @@
+--- a/R/set.R
++++ b/R/set.R
+@@ -58,6 +58,10 @@
+
+ #' @export
+ hasKey.Set <- function(container, key) {
++  if (!is.object(key) && length(key) == 1L) {
++    result <- .Call(`_recollections_set_has_one`, container, key)
++    if (!is.null(result)) return(result)
++  }
+   type <- attr(container, "key_type")
+   if (type == "character" || is.object(key) || typeof(key) != type || anyNA(key))
+     key <- setItems(key, type)
+--- a/R/dictionary.R
++++ b/R/dictionary.R
+@@ -77,6 +77,11 @@
+
+ #' @export
+ `[.Dictionary` <- function(container, key) {
++  if (!is.object(key) && length(key) == 1L) {
++    result <- .Call(`_recollections_dictionary_get_one`, container, key)
++    if (is.list(result)) return(result[[1L]])
++    if (!is.null(result)) return(result)
++  }
+   getValue.Dictionary(container, key)
+ }
+
+--- a/src/set.cpp
++++ b/src/set.cpp
+@@ -1,3 +1,4 @@
++#include "scalar_key.h"
+ #include <Rcpp.h>
+ #include <string_view>
+ #include <variant>
+@@ -145,3 +146,11 @@
+     return result;
+   }, a);
+ }
++
++// [[Rcpp::export(rng = false)]]
++SEXP set_has_one(SEXP ptr, SEXP x) {
++  return std::visit([&](const auto& s) {
++    using Key = typename std::decay_t<decltype(s)>::key_type;
++    return scalar_lookup<Key>(x, [&](auto key) { return Rf_ScalarLogical(s.contains(key)); });
++  }, checked_set(ptr));
++}
+--- a/src/dictionary.cpp
++++ b/src/dictionary.cpp
+@@ -80,3 +80,8 @@
+ SEXP dictionary_values(SEXP ptr, int limit = -1) {
+   return with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, false, limit); });
+ }
++
++// [[Rcpp::export(rng = false)]]
++SEXP dictionary_get_one(SEXP ptr, SEXP x) {
++  return with_dictionary(ptr, [&](const auto& d) { return d.lookup_one(ptr, x); });
++}
+--- a/src/dictionary.h
++++ b/src/dictionary.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include "scalar_key.h"
+
+ #include <Rcpp.h>
+ #include <string_view>
+@@ -61,6 +62,27 @@
+   explicit Dictionary(int type) : valueType(type) {}
+   R_xlen_t size() const { return positions.size(); }
+
++  SEXP lookup_one(SEXP ptr, SEXP x) const {
++    return scalar_lookup<Key>(x, [&](Key key) -> SEXP {
++      const auto it = positions.find(key);
++      const bool miss = it == positions.end();
++      SEXP v = values(ptr);
++      switch (valueType) {
++      case INTSXP: return Rf_ScalarInteger(miss ? NA_INTEGER : INTEGER_ELT(v, it->second));
++      case REALSXP: return Rf_ScalarReal(miss ? NA_REAL : REAL_ELT(v, it->second));
++      case LGLSXP: return Rf_ScalarLogical(miss ? NA_LOGICAL : LOGICAL_ELT(v, it->second));
++      case STRSXP: return Rf_ScalarString(miss ? NA_STRING : STRING_ELT(v, it->second));
++      case VECSXP: {
++        // Wrap even NULL values so only a failed conversion signals fallback.
++        SEXP out = Rf_allocVector(VECSXP, 1);
++        if (!miss) SET_VECTOR_ELT(out, 0, VECTOR_ELT(v, it->second));
++        return out;
++      }
++      default: return R_NilValue;
++      }
++    });
++  }
++
+   SEXP snapshot(SEXP ptr, bool getKeys, int limit) const {
+     const auto n = limit < 0 ? size() : std::min<R_xlen_t>(size(), limit);
+     return getKeys ? prefix(keys(ptr), keyType, n, n) :
+--- /dev/null
++++ b/src/scalar_key.h
+@@ -0,0 +1,34 @@
++#pragma once
++#include <Rcpp.h>
++#include <cmath>
++#include <string_view>
++
++// NULL asks R to use its existing conversions, warnings and errors.
++template<class Key, class F>
++SEXP scalar_lookup(SEXP x, F lookup) {
++  if (Rf_isObject(x)) return R_NilValue;
++  if constexpr (std::is_same_v<Key, int> || std::is_same_v<Key, double>) {
++    if ((TYPEOF(x) != INTSXP && TYPEOF(x) != REALSXP) || XLENGTH(x) != 1)
++      return R_NilValue;
++    if (TYPEOF(x) == INTSXP) {
++      int i = INTEGER_ELT(x, 0);
++      if (i == NA_INTEGER) return R_NilValue;
++      return lookup(static_cast<Key>(i));
++    }
++    double v = REAL_ELT(x, 0);
++    if (std::isnan(v)) return R_NilValue;
++    if constexpr (std::is_same_v<Key, int>) {
++      if (v < -INT_MAX || v > INT_MAX || v != std::trunc(v)) return R_NilValue;
++    }
++    return lookup(static_cast<Key>(v == 0 ? 0 : v));
++  } else {
++    if (TYPEOF(x) != STRSXP || XLENGTH(x) != 1) return R_NilValue;
++    SEXP s = STRING_ELT(x, 0);
++    if (s == NA_STRING) return R_NilValue;
++    std::string_view bytes(CHAR(s), LENGTH(s));
++    if (Rf_getCharCE(s) != CE_UTF8) {
++      for (unsigned char c : bytes) if (c >= 128) return R_NilValue;
++    }
++    return lookup(bytes);
++  }
++}
