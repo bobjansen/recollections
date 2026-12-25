@@ -84,19 +84,10 @@ counter <- function(..., type = NULL, count = "integer", weights = NULL) {
   result
 }
 
-counter64 <- function(x) {
-  if (inherits(x, "integer64")) return(x)
-  if (is.object(x) || !(is.integer(x) || is.double(x) || (is.logical(x) && all(is.na(x)))))
-    stop("Expected integer64 or whole numeric data")
-  if (is.double(x) && any(abs(x) >= 2^53 | x != trunc(x), na.rm = TRUE))
-    stop("Use integer64 for large integers and whole numbers for integer64 data")
-  bit64::as.integer64(x)
-}
-
 counterWeights <- function(x, weights) {
   type <- attr(x, "count_type")
   if (type == "integer64") {
-    weights <- counter64(weights)
+    weights <- wholeInteger64(weights)
   } else {
     weights <- typedAtomic(weights, type)
     if (type == "double" && any(!is.finite(weights))) stop("Weights must be finite")
@@ -123,7 +114,7 @@ update.Counter <- function(object, items, weights = NULL, ...) {
   if (identical(attr(object, "key_type"), "character")) {
     items <- enc2utf8(as.character(items))
   }
-  if (identical(attr(object, "key_type"), "integer64")) items <- counter64(items)
+  if (identical(attr(object, "key_type"), "integer64")) items <- wholeInteger64(items)
   if (!is.null(weights)) weights <- counterWeights(object, weights)
   counter_update(object, items, weights)
   invisible(object)
@@ -143,14 +134,14 @@ size.Counter <- function(container) {
 getValue.Counter <- function(container, key, ...) {
   if (...length()) stop("Unexpected arguments")
   if (identical(attr(container, "key_type"), "character")) key <- collectionKeys(key)
-  if (identical(attr(container, "key_type"), "integer64")) key <- counter64(key)
+  if (identical(attr(container, "key_type"), "integer64")) key <- wholeInteger64(key)
   counter_get(container, key)
 }
 
 #' @export
 setValue.Counter <- function(container, key, value) {
   if (identical(attr(container, "key_type"), "character")) key <- collectionKeys(key, TRUE)
-  if (identical(attr(container, "key_type"), "integer64")) key <- counter64(key)
+  if (identical(attr(container, "key_type"), "integer64")) key <- wholeInteger64(key)
   if (length(value) != 1L) stop("Expected one count")
   counter_insert(container, key, counterWeights(container, value))
   container
@@ -202,7 +193,7 @@ sum.Counter <- function(..., na.rm = FALSE) {
   })
   if (any(vapply(values, inherits, logical(1), "integer64"))) {
     if (length(values) == 1L) return(values[[1L]])
-    return(counter_sum64(lapply(values, counter64), na.rm))
+    return(counter_sum64(lapply(values, wholeInteger64), na.rm))
   }
   do.call(base::sum, c(unname(values), list(na.rm = na.rm)))
 }

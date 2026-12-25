@@ -53,6 +53,26 @@ counter_most_common <- function(ptr, k) {
     .Call(`_recollections_counter_most_common`, ptr, k)
 }
 
+deque_create <- function(items, maxlen) {
+    .Call(`_recollections_deque_create`, items, maxlen)
+}
+
+deque_push <- function(ptr, items, left) {
+    invisible(.Call(`_recollections_deque_push`, ptr, items, left))
+}
+
+deque_read <- function(ptr, count, right, remove) {
+    .Call(`_recollections_deque_read`, ptr, count, right, remove)
+}
+
+deque_size <- function(ptr) {
+    .Call(`_recollections_deque_size`, ptr)
+}
+
+deque_clear <- function(ptr) {
+    invisible(.Call(`_recollections_deque_clear`, ptr))
+}
+
 dictionary_create <- function(keys, values) {
     .Call(`_recollections_dictionary_create`, keys, values)
 }

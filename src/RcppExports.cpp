@@ -146,6 +146,60 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// deque_create
+SEXP deque_create(SEXP items, int maxlen);
+RcppExport SEXP _recollections_deque_create(SEXP itemsSEXP, SEXP maxlenSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
+    Rcpp::traits::input_parameter< int >::type maxlen(maxlenSEXP);
+    rcpp_result_gen = Rcpp::wrap(deque_create(items, maxlen));
+    return rcpp_result_gen;
+END_RCPP
+}
+// deque_push
+void deque_push(SEXP ptr, SEXP items, bool left);
+RcppExport SEXP _recollections_deque_push(SEXP ptrSEXP, SEXP itemsSEXP, SEXP leftSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
+    Rcpp::traits::input_parameter< bool >::type left(leftSEXP);
+    deque_push(ptr, items, left);
+    return R_NilValue;
+END_RCPP
+}
+// deque_read
+SEXP deque_read(SEXP ptr, SEXP count, bool right, bool remove);
+RcppExport SEXP _recollections_deque_read(SEXP ptrSEXP, SEXP countSEXP, SEXP rightSEXP, SEXP removeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type count(countSEXP);
+    Rcpp::traits::input_parameter< bool >::type right(rightSEXP);
+    Rcpp::traits::input_parameter< bool >::type remove(removeSEXP);
+    rcpp_result_gen = Rcpp::wrap(deque_read(ptr, count, right, remove));
+    return rcpp_result_gen;
+END_RCPP
+}
+// deque_size
+SEXP deque_size(SEXP ptr);
+RcppExport SEXP _recollections_deque_size(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(deque_size(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// deque_clear
+void deque_clear(SEXP ptr);
+RcppExport SEXP _recollections_deque_clear(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    deque_clear(ptr);
+    return R_NilValue;
+END_RCPP
+}
 // dictionary_create
 SEXP dictionary_create(SEXP keys, SEXP values);
 RcppExport SEXP _recollections_dictionary_create(SEXP keysSEXP, SEXP valuesSEXP) {
@@ -346,6 +400,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_recollections_counter_total", (DL_FUNC) &_recollections_counter_total, 1},
     {"_recollections_counter_sum64", (DL_FUNC) &_recollections_counter_sum64, 2},
     {"_recollections_counter_most_common", (DL_FUNC) &_recollections_counter_most_common, 2},
+    {"_recollections_deque_create", (DL_FUNC) &_recollections_deque_create, 2},
+    {"_recollections_deque_push", (DL_FUNC) &_recollections_deque_push, 3},
+    {"_recollections_deque_read", (DL_FUNC) &_recollections_deque_read, 4},
+    {"_recollections_deque_size", (DL_FUNC) &_recollections_deque_size, 1},
+    {"_recollections_deque_clear", (DL_FUNC) &_recollections_deque_clear, 1},
     {"_recollections_dictionary_create", (DL_FUNC) &_recollections_dictionary_create, 2},
     {"_recollections_dictionary_assign", (DL_FUNC) &_recollections_dictionary_assign, 3},
     {"_recollections_dictionary_has", (DL_FUNC) &_recollections_dictionary_has, 2},

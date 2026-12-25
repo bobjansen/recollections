@@ -57,3 +57,12 @@ collectionPreview <- function(x) {
   if (nchar(x) > 30L) x <- paste0(substr(x, 1L, 27L), "...")
   encodeString(x, quote = '"')
 }
+
+wholeInteger64 <- function(x) {
+  if (inherits(x, "integer64")) return(x)
+  if (is.object(x) || !(is.integer(x) || is.double(x) || (is.logical(x) && all(is.na(x)))))
+    stop("Expected integer64 or whole numeric data")
+  if (is.double(x) && any(abs(x) >= 2^53 | x != trunc(x), na.rm = TRUE))
+    stop("Use integer64 for large integers and whole numbers for integer64 data")
+  bit64::as.integer64(x)
+}
