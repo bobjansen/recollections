@@ -83,7 +83,9 @@ dictionaryValues <- function(x, type) {
 #' @export
 getValue.Dictionary <- function(container, key, default = NULL, ...) {
   if (...length()) stop("Unexpected arguments")
-  key <- typedKeys(key, attr(container, "key_type"))
+  key_type <- attr(container, "key_type")
+  if (key_type == "character" || is.object(key) || typeof(key) != key_type || anyNA(key))
+    key <- typedKeys(key, key_type)
   type <- attr(container, "value_type")
   if (type == "list") {
     result <- dictionary_get(container, key, list(default))
@@ -91,8 +93,11 @@ getValue.Dictionary <- function(container, key, default = NULL, ...) {
     if (length(result) == 1L) return(result[[1L]])
     return(result)
   }
-  if (is.null(default)) default <- NA
-  dictionary_get(container, key, typedAtomic(default, type))
+  if (is.null(default)) {
+    default <- switch(type, integer = NA_integer_, double = NA_real_,
+                      logical = NA, character = NA_character_)
+  } else default <- typedAtomic(default, type)
+  .Call(`_recollections_dictionary_get`, container, key, default)
 }
 
 #' @export

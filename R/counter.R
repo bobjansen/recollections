@@ -133,9 +133,10 @@ size.Counter <- function(container) {
 #' @export
 getValue.Counter <- function(container, key, ...) {
   if (...length()) stop("Unexpected arguments")
-  if (identical(attr(container, "key_type"), "character")) key <- collectionKeys(key)
-  if (identical(attr(container, "key_type"), "integer64")) key <- wholeInteger64(key)
-  counter_get(container, key)
+  type <- attr(container, "key_type")
+  if (type == "character") key <- collectionKeys(key)
+  if (type == "integer64") key <- wholeInteger64(key)
+  .Call(`_recollections_counter_get`, container, key)
 }
 
 #' @export

@@ -58,7 +58,10 @@ setItems <- function(items, type) {
 
 #' @export
 hasKey.Set <- function(container, key) {
-  set_has(container, setItems(key, attr(container, "key_type")))
+  type <- attr(container, "key_type")
+  if (type == "character" || is.object(key) || typeof(key) != type || anyNA(key))
+    key <- setItems(key, type)
+  .Call(`_recollections_set_has`, container, key)
 }
 
 #' @export

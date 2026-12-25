@@ -65,32 +65,36 @@ dequeItems <- function(x, type) {
 #' @rdname deque
 #' @export
 pushLeft <- function(q, items) {
-  deque_push(q, dequeItems(items, attr(q, "value_type")), TRUE)
+  type <- attr(q, "value_type")
+  if (is.object(items) || typeof(items) != type) items <- dequeItems(items, type)
+  .Call(`_recollections_deque_push`, q, items, TRUE)
   invisible(q)
 }
 
 #' @rdname deque
 #' @export
 pushRight <- function(q, items) {
-  deque_push(q, dequeItems(items, attr(q, "value_type")), FALSE)
+  type <- attr(q, "value_type")
+  if (is.object(items) || typeof(items) != type) items <- dequeItems(items, type)
+  .Call(`_recollections_deque_push`, q, items, FALSE)
   invisible(q)
 }
 
 #' @rdname deque
 #' @export
-popLeft <- function(q, n = 1L) deque_read(q, n, FALSE, TRUE)
+popLeft <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, FALSE, TRUE)
 
 #' @rdname deque
 #' @export
-popRight <- function(q, n = 1L) deque_read(q, n, TRUE, TRUE)
+popRight <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, TRUE, TRUE)
 
 #' @rdname deque
 #' @export
-peekLeft <- function(q, n = 1L) deque_read(q, n, FALSE, FALSE)
+peekLeft <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, FALSE, FALSE)
 
 #' @rdname deque
 #' @export
-peekRight <- function(q, n = 1L) deque_read(q, n, TRUE, FALSE)
+peekRight <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, TRUE, FALSE)
 
 #' @export
 size.Deque <- function(container) deque_size(container)

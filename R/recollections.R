@@ -31,6 +31,10 @@ typedAtomic <- function(x, type) {
     if (typeof(x) == type) return(x)
     if (type == "double" && is.integer(x)) return(as.double(x))
     if (type == "integer" && is.double(x)) {
+      # Ordinary R literals like 42 are doubles. Avoid setting up a warning
+      # handler when the scalar can be converted exactly.
+      if (length(x) == 1L && is.finite(x) && abs(x) <= .Machine$integer.max &&
+          x == trunc(x)) return(as.integer(x))
       integers <- suppressWarnings(as.integer(x))
       if (identical(as.double(integers), as.vector(x)))
         return(integers)
