@@ -64,6 +64,67 @@ terms with a skewed frequency distribution, separately from the streaming
 demo. These are local medians of 11 runs on Linux with R 4.5.2, excluding
 data generation. The advantage over `match()` narrows with more distinct terms.
 
+## One trillion combinations, two lines of R
+
+[4Sum II](https://leetcode.com/problems/4sum-ii/) asks how many ways you
+can pick one number from each of four vectors and get a sum of zero.
+Repeated values count separately. The trick is that **a + b = −(c + d)**.
+
+```r
+library(recollections)
+fourSumCount <- function(a, b, c, d) {
+  pairs <- counter(outer(a, b, "+"))
+  sum(pairs[-outer(c, d, "+")])
+}
+
+fourSumCount(c(1L, 1L), c(2L, 2L), c(-3L, 0L), c(0L, 0L))
+# [1] 8
+```
+
+Four pairs make 3 and two pairs make −3. Those give eight matches.
+With 1,000 numbers per vector, the same code considers two million
+pair sums to count matches among a trillion possible tuples. It uses
+quadratic time on average and quadratic space.
+
+```r
+demo(four_sum, package = "recollections", echo = FALSE, ask = FALSE)
+# Possible tuples: 1,000,000,000,000
+# Matching tuples: 331,889,155
+```
+
+### How much do numeric keys help?
+
+| Pair sums | Character Counter | Base R match + tabulate | Base R dense histograms | Numeric Counter |
+|---|---:|---:|---:|---:|
+| Compact integers | 227.8 ms | 32.3 ms | **14.3 ms** | 16.4 ms |
+| Wide-range integers | 1,483.7 ms | 139.4 ms | — | **98.0 ms** |
+| Exact binary fractions | 1,079.2 ms | 87.0 ms | — | **50.9 ms** |
+
+[Reproduce the comparison](benchmarks/four_sum.R). Local medians of seven
+runs on Linux with R 4.5.2, including both calls to `outer()`. The matching
+column shows the faster of two base R implementations. Dense histograms
+are a good choice when sums cover a small integer range. They need a bin
+for every integer in the range, so we skipped them for wide or fractional
+sums. All timed methods gave the same answers.
+
+### Choosing a key type
+
+```r
+visits <- counter(type = "integer")
+update(visits, c(42L, 7L, 42L))
+visits[c(7, 42, 99)]  # 1 2 0
+
+weights <- counter(c(1.25, 2.5, 1.25))
+keys(weights)          # 1.25 2.50
+```
+
+Plain integer and double vectors and matrices now select numeric keys
+automatically. Look them up with numbers. For the previous string-key
+behavior, use `counter(x, type = "character")` or `counterFromList(x)`.
+An empty `counter()` still starts with character keys. Double keys use exact
+equality, so round inputs first if you need approximate grouping. For 4Sum
+use inputs whose pair sums fit the numeric type and contain no missing values.
+
 ## Install from a checkout
 
 With R 4.1 or later, a C++17 compiler and the `pak` package, run
