@@ -40,3 +40,31 @@ counter_list <- function(ptr) {
 counter_total <- function(ptr) {
     .Call(`_recollections_counter_total`, ptr)
 }
+
+dictionary_create <- function(keys, values) {
+    .Call(`_recollections_dictionary_create`, keys, values)
+}
+
+dictionary_insert <- function(ptr, key, value) {
+    invisible(.Call(`_recollections_dictionary_insert`, ptr, key, value))
+}
+
+dictionary_get <- function(ptr, keys) {
+    .Call(`_recollections_dictionary_get`, ptr, keys)
+}
+
+dictionary_size <- function(ptr) {
+    .Call(`_recollections_dictionary_size`, ptr)
+}
+
+dictionary_clear <- function(ptr) {
+    invisible(.Call(`_recollections_dictionary_clear`, ptr))
+}
+
+dictionary_keys <- function(ptr) {
+    .Call(`_recollections_dictionary_keys`, ptr)
+}
+
+dictionary_list <- function(ptr) {
+    .Call(`_recollections_dictionary_list`, ptr)
+}

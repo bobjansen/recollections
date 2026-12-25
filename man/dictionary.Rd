@@ -21,5 +21,7 @@ as \code{keys}.}
 A dictionary object.
 }
 \description{
-A dictionary object backed by C++'s \code{std::unordered_map}.
+A mutable dictionary backed by \code{ankerl::unordered_dense}.
+Assignments update all references to the dictionary. Duplicate keys keep
+the last value. Save \code{toList(x)} for storage across R sessions.
 }

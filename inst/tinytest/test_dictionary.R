@@ -73,3 +73,46 @@ expect_identical(d["missing"], NULL)
 snapshot <- map(d, function(value) { clear(d); value })
 expect_equal(size(snapshot), 2L)
 expect_true(empty(d))
+
+expect_identical(size(d), 0L)
+expect_identical(keys(d), character())
+expect_identical(toList(d), list())
+expect_true(empty(map(d, identity)))
+expect_true(empty(filter(d, is.null)))
+expect_identical(d[character()], NULL)
+
+# Force several capacity changes while retaining R objects and long key strings.
+growing <- dictionary(lst = list(a = NULL, b = 1L))
+alias <- growing
+longKeys <- sprintf("dictionary-key-%05d", seq_len(1000L))
+for (i in seq_along(longKeys)) growing[longKeys[i]] <- list(i, i + 1L)
+growing["\u732b"] <- data.frame(id = 1:3)
+growing[""] <- "empty name"
+invisible(gc())
+expect_identical(alias[longKeys[1000]], list(1000L, 1001L))
+expect_identical(alias["\u732b"], data.frame(id = 1:3))
+expect_identical(alias[""], "empty name")
+expect_identical(alias[c("b", "a", "missing")], list(1L, NULL, NULL))
+expect_identical(size(alias), 1004L)
+exported <- toList(alias)
+expect_identical(names(exported), keys(alias))
+expect_identical(unname(exported), alias[keys(alias)])
+alias["b"] <- 42L
+expect_identical(exported$b, 1L)
+clear(growing)
+expect_true(empty(alias))
+expect_identical(exported[[longKeys[1]]], list(1L, 2L))
+alias["new"] <- 9L
+expect_identical(toList(growing), list(new = 9L))
+
+# Callbacks may mutate the source. Iteration must use the original snapshot.
+sourceDict <- dictionary(a = 1L, b = 2L)
+selected <- filter(sourceDict, function(x) { clear(sourceDict); x > 1 })
+expect_identical(toList(selected), list(b = 2L))
+expect_true(empty(sourceDict))
+expect_error(filter(selected, function(x) c(TRUE, TRUE)))
+expect_true(empty(filter(selected, function(x) NA)))
+expect_error(map(selected, function(x) stop("callback failed")), pattern = "callback failed")
+expired <- unserialize(serialize(selected, NULL))
+expect_error(expired["b"], pattern = "Invalid or expired dictionary pointer")
+expect_error(size(structure(counter(), class = "Dictionary")), pattern = "Invalid or expired")

@@ -1,6 +1,8 @@
 #' Dictionary object
 #'
-#' A dictionary object backed by C++'s \code{std::unordered_map}.
+#' A mutable dictionary backed by \code{ankerl::unordered_dense}.
+#' Assignments update all references to the dictionary. Duplicate keys keep
+#' the last value. Save \code{toList(x)} for storage across R sessions.
 #'
 #' @param ... Argument value pairs to put in the dictionary.
 #' @param lst A list to put into the dictionary.
@@ -13,30 +15,20 @@
 #'
 #' @export
 dictionary <- function(..., lst = NULL, keys = NULL, values = NULL) {
-  container <- if (!is.null(lst)) {
-    lstNames <- names(lst)
-    if (is.null(lstNames)) {
-      stop('List needs to be named')
-    }
-    new(Dictionary, collectionKeys(lstNames), lst)
-  } else if (!is.null(keys) && !is.null(values)) {
-    if (length(keys) != length(values)) stop("keys and values must have equal lengths")
-    new(Dictionary, collectionKeys(keys), values)
-  } else if (!is.null(keys) || !is.null(values)) {
-    stop('Set both keys or values or neither')
-  } else {
-    container <- new(Dictionary)
-    dots <- list(...)
-    if (length(dots) && (is.null(names(dots)) || any(!nzchar(names(dots))))) {
-      stop("Dictionary entries must be named")
-    }
-    for (i in seq_along(dots)) {
-      container$insert(collectionKeys(names(dots)[i], TRUE), dots[[i]])
-    }
-    container
+  if (!is.null(lst)) {
+    if (is.null(names(lst))) stop("List needs to be named")
+    return(dictionary_create(collectionKeys(names(lst)), lst))
   }
-
-  structure(list(container = container), class = 'Dictionary')
+  if (!is.null(keys) || !is.null(values)) {
+    if (is.null(keys) || is.null(values)) stop("Supply both keys and values")
+    return(dictionary_create(collectionKeys(keys), values))
+  }
+  dots <- list(...)
+  if (!length(dots)) return(dictionary_create(character(), dots))
+  if (is.null(names(dots)) || any(!nzchar(names(dots)))) {
+    stop("Dictionary entries must be named")
+  }
+  dictionary_create(collectionKeys(names(dots)), dots)
 }
 
 #' @export
@@ -46,12 +38,12 @@ dictionary <- function(..., lst = NULL, keys = NULL, values = NULL) {
 
 #' @export
 getValue.Dictionary <- function(container, key) {
-  container$container$at(collectionKeys(key))
+  dictionary_get(container, collectionKeys(key))
 }
 
 #' @export
 setValue.Dictionary <- function(container, key, value) {
-  container$container$insert(collectionKeys(key, TRUE), value)
+  dictionary_insert(container, collectionKeys(key, TRUE), value)
   container
 }
 
@@ -62,34 +54,34 @@ setValue.Dictionary <- function(container, key, value) {
 
 #' @export
 empty.Dictionary <- function(container) {
-  container$container$empty()
+  dictionary_size(container) == 0L
 }
 
 #' @export
 clear.Dictionary <- function(container) {
-  container$container$clear()
+  dictionary_clear(container)
   invisible(container)
 }
 
 #' @export
 filter.Dictionary <- function(container, fun) {
-  structure(
-    list(container = container$container$filter(fun)),
-    class = 'Dictionary'
-  )
+  snapshot <- dictionary_list(container)
+  if (!length(snapshot)) return(dictionary())
+  keep <- vapply(snapshot, function(x) as.logical(fun(x)), logical(1))
+  keep[is.na(keep)] <- FALSE
+  dictionary_create(names(snapshot)[keep], snapshot[keep])
 }
 
 #' @export
 keys.Dictionary <- function(container) {
-  unlist(container$container$keys())
+  dictionary_keys(container)
 }
 
 #' @export
 map.Dictionary <- function(container, fun) {
-  structure(
-    list(container = container$container$map(fun)),
-    class = 'Dictionary'
-  )
+  snapshot <- dictionary_list(container)
+  if (!length(snapshot)) return(dictionary())
+  dictionary_create(names(snapshot), lapply(snapshot, fun))
 }
 
 #' @export
@@ -99,10 +91,10 @@ print.Dictionary <- function(x, ...) {
 
 #' @export
 size.Dictionary <- function(container) {
-  container$container$size()
+  dictionary_size(container)
 }
 
 #' @export
 toList.Dictionary <- function(container) {
-  container$container$list()
+  dictionary_list(container)
 }

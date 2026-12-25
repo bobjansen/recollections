@@ -49,7 +49,7 @@ read_hashtab <- function(hashmap) {
 read_dict <- function(dict) {
   sum <- 0
   for (key in shuffle) {
-    sum <- sum + dict$container$at(as.character(key))
+    sum <- sum + dict[as.character(key)]
   }
   sum
 }

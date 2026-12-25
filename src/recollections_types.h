@@ -2,27 +2,9 @@
 #include <vector>
 #include <Rcpp.h>
 #include "bounded_priority_queue.h"
-#include "dictionary.h"
 #include "priority_queue.h"
 #include "string_builder.h"
 #include "sequence.h"
-
-RCPP_MODULE(dictionary_module) {
-  class_<Dictionary>("Dictionary")
-    .constructor()
-    .constructor<std::vector<std::string>, GenericVector>()
-
-    .method("at", &Dictionary::at)
-    .method("clear", &Dictionary::clear)
-    .method("empty", &Dictionary::empty)
-    .method("filter", &Dictionary::filter)
-    .method("insert", &Dictionary::insert)
-    .method("keys", &Dictionary::keys)
-    .method("list", &Dictionary::list)
-    .method("map", &Dictionary::map)
-    .method("size", &Dictionary::size)
-  ;
-}
 
 RCPP_MODULE(string_builder_module) {
   class_<StringBuilder>("StringBuilder")
