@@ -3,6 +3,8 @@
 #' Named arguments set integer counts. A single unnamed vector supplies
 #' observations. Missing observations are skipped. Absent keys return zero.
 #' Counts may be negative. Updates mutate the counter by reference.
+#' Counters hold a native pointer valid only in the current session.
+#' For storage or transfer, save the counts returned by \code{toList()}.
 #' @param ... Named integer counts or one vector of observations.
 #' @return A Counter.
 #' @export
@@ -12,7 +14,7 @@ counter <- function(...) {
   if (length(dots) && (is.null(names(dots)) || any(!nzchar(names(dots))))) {
     stop("Initial counts must be named")
   }
-  result <- structure(list(container = new(NativeCounter)), class = 'Counter')
+  result <- counter_create()
   for (i in seq_along(dots)) setValue.Counter(result, names(dots)[i], dots[[i]])
   result
 }
@@ -34,13 +36,13 @@ counterFromList <- function(lst) {
 #' @export
 update.Counter <- function(object, items, ...) {
   if (...length()) stop("Unexpected arguments")
-  object$container$update(enc2utf8(as.character(items)))
+  counter_update(object, enc2utf8(as.character(items)))
   invisible(object)
 }
 
 #' @export
 size.Counter <- function(container) {
-  container$container$size()
+  counter_size(container)
 }
 
 #' @export
@@ -50,12 +52,12 @@ size.Counter <- function(container) {
 
 #' @export
 getValue.Counter <- function(container, key) {
-  container$container$at(collectionKeys(key))
+  counter_get(container, collectionKeys(key))
 }
 
 #' @export
 setValue.Counter <- function(container, key, value) {
-  container$container$insert(collectionKeys(key, TRUE), scalarInteger(value))
+  counter_insert(container, collectionKeys(key, TRUE), scalarInteger(value))
   container
 }
 
@@ -66,18 +68,18 @@ setValue.Counter <- function(container, key, value) {
 
 #' @export
 empty.Counter <- function(container) {
-  container$container$empty()
+  counter_empty(container)
 }
 
 #' @export
 clear.Counter <- function(container) {
-  container$container$clear()
+  counter_clear(container)
   invisible(container)
 }
 
 #' @export
 keys.Counter <- function(container) {
-  container$container$keys()
+  counter_keys(container)
 }
 
 #' @export
@@ -90,13 +92,13 @@ print.Counter <- function(x, ...) {
 #' @return A list.
 #' @export
 toList.Counter <- function(container) {
-  container$container$list()
+  counter_list(container)
 }
 
 #' @export
 sum.Counter <- function(..., na.rm = FALSE) {
   values <- lapply(list(...), function(x) {
-    if (inherits(x, "Counter")) x$container$total() else x
+    if (inherits(x, "Counter")) counter_total(x) else x
   })
   do.call(base::sum, c(unname(values), list(na.rm = na.rm)))
 }

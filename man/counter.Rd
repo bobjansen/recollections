@@ -23,4 +23,6 @@ A Counter.
 Named arguments set integer counts. A single unnamed vector supplies
 observations. Missing observations are skipped. Absent keys return zero.
 Counts may be negative. Updates mutate the counter by reference.
+Counters hold a native pointer valid only in the current session.
+For storage or transfer, save the counts returned by \code{toList()}.
 }

@@ -11,6 +11,106 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// counter_create
+SEXP counter_create();
+RcppExport SEXP _recollections_counter_create() {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    rcpp_result_gen = Rcpp::wrap(counter_create());
+    return rcpp_result_gen;
+END_RCPP
+}
+// counter_update
+void counter_update(SEXP ptr, Rcpp::CharacterVector items);
+RcppExport SEXP _recollections_counter_update(SEXP ptrSEXP, SEXP itemsSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type items(itemsSEXP);
+    counter_update(ptr, items);
+    return R_NilValue;
+END_RCPP
+}
+// counter_size
+std::size_t counter_size(SEXP ptr);
+RcppExport SEXP _recollections_counter_size(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_size(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// counter_get
+Rcpp::IntegerVector counter_get(SEXP ptr, const std::vector<std::string>& keys);
+RcppExport SEXP _recollections_counter_get(SEXP ptrSEXP, SEXP keysSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< const std::vector<std::string>& >::type keys(keysSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_get(ptr, keys));
+    return rcpp_result_gen;
+END_RCPP
+}
+// counter_insert
+void counter_insert(SEXP ptr, std::string key, int value);
+RcppExport SEXP _recollections_counter_insert(SEXP ptrSEXP, SEXP keySEXP, SEXP valueSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< std::string >::type key(keySEXP);
+    Rcpp::traits::input_parameter< int >::type value(valueSEXP);
+    counter_insert(ptr, key, value);
+    return R_NilValue;
+END_RCPP
+}
+// counter_clear
+void counter_clear(SEXP ptr);
+RcppExport SEXP _recollections_counter_clear(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    counter_clear(ptr);
+    return R_NilValue;
+END_RCPP
+}
+// counter_empty
+bool counter_empty(SEXP ptr);
+RcppExport SEXP _recollections_counter_empty(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_empty(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// counter_keys
+Rcpp::CharacterVector counter_keys(SEXP ptr);
+RcppExport SEXP _recollections_counter_keys(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_keys(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// counter_list
+Rcpp::List counter_list(SEXP ptr);
+RcppExport SEXP _recollections_counter_list(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_list(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// counter_total
+double counter_total(SEXP ptr);
+RcppExport SEXP _recollections_counter_total(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_total(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 RcppExport SEXP _rcpp_module_boot_dictionary_module();
 RcppExport SEXP _rcpp_module_boot_string_builder_module();
@@ -19,6 +119,16 @@ RcppExport SEXP _rcpp_module_boot_bounded_priority_queue_module();
 RcppExport SEXP _rcpp_module_boot_sequence_module();
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_recollections_counter_create", (DL_FUNC) &_recollections_counter_create, 0},
+    {"_recollections_counter_update", (DL_FUNC) &_recollections_counter_update, 2},
+    {"_recollections_counter_size", (DL_FUNC) &_recollections_counter_size, 1},
+    {"_recollections_counter_get", (DL_FUNC) &_recollections_counter_get, 2},
+    {"_recollections_counter_insert", (DL_FUNC) &_recollections_counter_insert, 3},
+    {"_recollections_counter_clear", (DL_FUNC) &_recollections_counter_clear, 1},
+    {"_recollections_counter_empty", (DL_FUNC) &_recollections_counter_empty, 1},
+    {"_recollections_counter_keys", (DL_FUNC) &_recollections_counter_keys, 1},
+    {"_recollections_counter_list", (DL_FUNC) &_recollections_counter_list, 1},
+    {"_recollections_counter_total", (DL_FUNC) &_recollections_counter_total, 1},
     {"_rcpp_module_boot_dictionary_module", (DL_FUNC) &_rcpp_module_boot_dictionary_module, 0},
     {"_rcpp_module_boot_string_builder_module", (DL_FUNC) &_rcpp_module_boot_string_builder_module, 0},
     {"_rcpp_module_boot_priority_queue_module", (DL_FUNC) &_rcpp_module_boot_priority_queue_module, 0},

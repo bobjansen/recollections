@@ -57,3 +57,22 @@ update(growing, rev(batch))
 expect_identical(growing[many], c(rep(6L, 100), rep(4L, 4900)))
 expect_equal(size(growing), length(many))
 expect_identical(counter(as.character(1:1000))[c("1", "1000")], c(1L, 1L))
+
+# A live alias owns the counter even after the original binding goes away.
+original <- counter(a = 2L)
+alias <- original
+alias["a"] <- 5L
+expect_identical(original["a"], 5L)
+rm(original)
+invisible(gc())
+update(alias, "a")
+expect_identical(alias["a"], 6L)
+expect_equal(sum(alias, counter(b = 4L)), 10)
+
+# Serialized external pointers cannot be reused, even in the same session.
+expired <- unserialize(serialize(alias, NULL))
+expect_error(size(expired), pattern = "Invalid or expired counter pointer")
+expect_error(update(expired, "a"), pattern = "Invalid or expired counter pointer")
+expect_error(size(structure(list(), class = "Counter")), pattern = "Invalid or expired")
+expect_error(size(structure(new("externalptr"), class = "Counter")), pattern = "Invalid or expired")
+expect_identical(alias["a"], 6L)
