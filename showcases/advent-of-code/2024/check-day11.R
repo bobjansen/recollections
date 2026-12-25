@@ -11,7 +11,7 @@ expand_one <- function(stone) {
 }
 
 check <- function(x, n, expected) {
-  for (solve in list(day11, day11_match, day11_rowsum, day11_dt))
+  for (solve in list(day11, day11_match, day11_counter, day11_rowsum, day11_dt))
     stopifnot(identical(solve(x, n), as.double(expected)))
 }
 
@@ -19,6 +19,14 @@ sample_stones <- c(125, 17)
 check(sample_stones, 6, 22)
 check(sample_stones, 25, 55312)
 check(sample_stones, 75, 65601038650482)
+if (requireNamespace("bit64", quietly = TRUE)) {
+  stopifnot(
+    as.character(day11_counter(sample_stones, 75, "integer64")) == "65601038650482",
+    as.character(day11_counter(sample_stones, 87, "integer64")) == "9894529270137391",
+    as.character(day11_counter(sample_stones, 103, "integer64")) == "7942788070643033364",
+    inherits(try(day11_counter(sample_stones, 104, "integer64"), silent = TRUE), "try-error")
+  )
+}
 check(c(0, 0, 11), 0, 3)
 check(c(0, 0, 11), 1, 4)
 check(c(11, 11), 2, 4)

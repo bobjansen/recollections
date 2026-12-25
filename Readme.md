@@ -64,13 +64,49 @@ terms with a skewed frequency distribution, separately from the streaming
 demo. These are local medians of 11 runs on Linux with R 4.5.2, excluding
 data generation. The advantage over `match()` narrows with more distinct terms.
 
+## Add weights by key
+
+Warehouse reports already contain quantities. Count a shipment in one batch
+and use negative weights for returns.
+
+```r
+library(recollections)
+stock <- counter(c("tea", "coffee", "tea"), weights = c(10, 4, 5))
+update(stock, c("tea", "coffee"), weights = c(-2, 3))
+stock[c("tea", "coffee", "cocoa")]  # 13 7 0
+data.frame(item = keys(stock), units = values(stock))
+```
+
+Weights default to one. Supply one finite weight per observation. Duplicate
+keys accumulate in order, and a zero balance keeps its key. Invalid weights
+and overflow leave the whole batch unapplied.
+
+Choose the count type independently of the key type. The default is
+`count = "integer"`. Use `"double"` for fractional weights or `"integer64"`
+for exact large counts. The optional bit64 package also lets you supply
+integer64 keys. Start large integers from decimal strings to preserve every digit.
+
+```r
+hours <- counter(count = "double")
+update(hours, c("design", "design"), weights = c(1.5, 0.75))
+hours["design"]  # 2.25
+
+if (requireNamespace("bit64", quietly = TRUE)) {
+  ids <- bit64::as.integer64(c("9007199254740992", "9007199254740993"))
+  hits <- counter(ids, count = "integer64", weights = c(2^31, 1))
+  update(hits, ids[2], weights = bit64::as.integer64("9007199254740993"))
+  as.character(hits[ids])  # "2147483648" "9007199254740994"
+}
+```
+
 ## Advent of Code in R
 
 How many stones will you have after 75 blinks? For the example in
 [2024 Day 11 — Plutonian Pebbles](showcases/advent-of-code/README.md),
 the answer is over 65 trillion. A typed Dictionary gives each distinct
 stone label a row number so the simulation fits in a handful of R vectors.
-Try both parts and compare four solutions on your own input.
+A weighted Counter can also track the population directly. Try both parts
+and compare five solutions on your own input.
 
 ## One trillion combinations, two lines of R
 

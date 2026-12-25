@@ -89,6 +89,18 @@ day11_match <- function(stones, blinks = 75L) {
 }
 
 # Alternatively, propagate multiplicities forward and regroup after each blink.
+day11_counter <- function(stones, blinks = 75L, count = "double") {
+  check_inputs(stones, blinks)
+  state <- counter(as.double(stones), count = count)
+  for (i in seq_len(blinks)) {
+    edge <- blink(keys(state))
+    n <- values(state)
+    state <- counter(c(edge$left, edge$right), count = count,
+                     weights = c(n, n[edge$split]))
+  }
+  if (count == "double") exact_total(sum(state)) else sum(state)
+}
+
 day11_rowsum <- function(stones, blinks = 75L) {
   check_inputs(stones, blinks)
   x <- as.double(stones)
@@ -126,6 +138,7 @@ benchmark_day11 <- function(stones, times = 11L) {
     runs <- microbenchmark::microbenchmark(
       dictionary = day11(stones, n),
       base_match = day11_match(stones, n),
+      weighted_counter = day11_counter(stones, n),
       base_rowsum = day11_rowsum(stones, n),
       data_table = day11_dt(stones, n),
       times = times, check = "identical"
