@@ -18,6 +18,22 @@ The [catalog](inst/showcases/index.csv) ships with the package. Filter its
 small example in a private environment and returns its result. Use
 `run = FALSE` to get the installed source path for inspection or reuse.
 
+| Try with `showcase(id)` | What the example demonstrates |
+|---|---|
+| `graphs/build_order` | Find tasks that can run together and detect dependency cycles. |
+| `streams/inventory` | Ignore retried shipments and apply signed quantities to stock. |
+| `streams/slow_requests` | Keep the three slowest requests across batches, resolving ties by arrival. |
+| `aoc/2025/day07` | Count beam splits and timelines in one pass with a weighted Counter. |
+
+To reuse an algorithm with your own input, load it in a separate environment.
+
+```r
+build <- new.env()
+sys.source(showcase("graphs/build_order", run = FALSE), envir = build)
+build$build_stages(list(fetch = character(), test = "fetch", docs = "fetch"))
+# Stage 1 runs fetch. Stage 2 can run test and docs together.
+```
+
 ## What are people searching for during an outage?
 
 Halfway through a million help-centre searches, checkout breaks. How soon

@@ -3,3 +3,7 @@ aoc/2024/day11,Plutonian Pebbles,"dictionary, hasKey, counter, keys, values",adv
 leetcode/four_sum,4Sum II,"counter, outer",leetcode/four_sum.R
 leetcode/top_k_frequent,Top K Frequent Words,"counter, mostCommon",leetcode/top_k_frequent.R
 sets/visitors,New and returning visitors,"set, hasKey, update, values",sets/visitors.R
+graphs/build_order,Schedule parallel build stages,"dictionary, counter, update",graphs/build_order.R
+streams/inventory,Ignore duplicate shipment events,"set, hasKey, counter, update, keys, values",streams/inventory.R
+streams/slow_requests,Keep the slowest requests,"boundedPriorityQueue, setValue, size, empty, topAndPop",streams/slow_requests.R
+aoc/2025/day07,Laboratories,"counter, keys, values, sum",advent-of-code/2025/day07.R

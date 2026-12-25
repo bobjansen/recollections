@@ -1,5 +1,23 @@
 # Advent of Code in R
 
+## [2025 Day 7 — Laboratories](https://adventofcode.com/2025/day/7)
+
+The [solver](2025/day07.R) uses one weighted Counter for both parts.
+Each key represents a column occupied by a beam. Its count tells us how
+many timelines reach that column. When two paths meet, the next splitter
+counts once for part one, but both paths branch for part two.
+
+```r
+library(recollections)
+showcase("aoc/2025/day07")  # 4 splits, 6 timelines on a small custom grid
+lab <- new.env()
+sys.source(showcase("aoc/2025/day07", run = FALSE), envir = lab)
+lab$laboratories(c(".S.", ".^."))  # 1 split, 2 timelines
+```
+
+For puzzle input, pass `readLines("input.txt")` to `lab$laboratories()`.
+Use `count = "integer64"` with bit64 for exact counts above 2^53.
+
 ## [2024 Day 11 — Plutonian Pebbles](https://adventofcode.com/2024/day/11)
 
 **65,601,038,650,482 stones, just 54 distinct labels.** That's the population
