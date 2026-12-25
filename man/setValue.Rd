@@ -9,9 +9,11 @@ setValue(container, key, value)
 \arguments{
 \item{container}{A container object.}
 
-\item{key}{The key to set.}
+\item{key}{A key, or a vector of keys for a dictionary.}
 
-\item{value}{The value to set.}
+\item{value}{A single key stores the entire object. For multiple dictionary
+keys, supply an equally long vector or list. Values are paired by position
+without recycling. Later occurrences of a key overwrite earlier ones.}
 }
 \description{
 Set a value with the given key in the given container

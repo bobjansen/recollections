@@ -29,3 +29,16 @@ measure <- function(n) {
 }
 cat("Medians in microseconds\n")
 print(cbind(n1000 = measure(1000L), n10000 = measure(10000L)))
+
+# Compare equivalent overwrites of an existing dictionary.
+k <- sprintf("item-%06d", 1:10000)
+v <- sample.int(length(k))
+d <- dictionary(keys = k, values = v)
+scalar_write <- function() {
+  for (i in seq_along(k)) setValue(d, k[i], v[i])
+}
+bulk_write <- function() d[k] <- v
+bulk_write()
+stopifnot(identical(d[k], as.list(v)), all(hasKey(d, k)))
+print(microbenchmark(scalar_write(), bulk_write(), hasKey(d, k),
+                     times = 15L, unit = "ms"))

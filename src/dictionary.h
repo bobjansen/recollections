@@ -2,6 +2,7 @@
 
 #include <Rcpp.h>
 #include <string_view>
+#include <vector>
 #include "vendor/ankerl/unordered_dense.h"
 
 class Dictionary {
@@ -38,10 +39,18 @@ class Dictionary {
 public:
   R_xlen_t size() const { return positions.size(); }
 
-  void initialize(SEXP ptr, Rcpp::CharacterVector keys, Rcpp::List input) {
+  void assign(SEXP ptr, Rcpp::CharacterVector keys, Rcpp::List input) {
     const R_xlen_t n = keys.size();
     if (n != input.size()) Rcpp::stop("keys and values must have equal lengths");
     if (!n) return;
+    if (!positions.empty()) {
+      // Grow only on new keys, even when a large batch overwrites existing ones.
+      for (R_xlen_t i = 0; i < n; ++i) {
+        if (i % 65536 == 0) Rcpp::checkUserInterrupt();
+        insert(ptr, STRING_ELT(keys, i), VECTOR_ELT(input, i));
+      }
+      return;
+    }
     positions.reserve(n);
     resize(ptr, n, 0);
     SEXP values = R_ExternalPtrProtected(ptr);
@@ -52,12 +61,12 @@ public:
     }
   }
 
-  void insert(SEXP ptr, SEXP keys, SEXP value) {
+  void insert(SEXP ptr, SEXP key, SEXP value) {
     SEXP values = R_ExternalPtrProtected(ptr);
     const auto n = size();
     if (!n || n == XLENGTH(values)) {
       if (n) {
-        const auto it = positions.find(view(STRING_ELT(keys, 0)));
+        const auto it = positions.find(view(key));
         if (it != positions.end()) {
           SET_VECTOR_ELT(values, it->second, value);
           return;
@@ -66,12 +75,52 @@ public:
       resize(ptr, n ? n * 2 : 8, n);
       values = R_ExternalPtrProtected(ptr);
     }
-    put(values, Rf_getAttrib(values, R_NamesSymbol), STRING_ELT(keys, 0), value);
+    put(values, Rf_getAttrib(values, R_NamesSymbol), key, value);
   }
 
-  SEXP lookup(SEXP values, SEXP key) const {
+  bool contains(SEXP key) const {
+    return positions.find(view(key)) != positions.end();
+  }
+
+  void erase(SEXP ptr, Rcpp::CharacterVector keys) {
+    const auto n = size();
+    if (!n || !keys.size()) return;
+    // Resolve duplicates before changing the index. Compact survivors once,
+    // preserving their order and keeping each key rooted until it is erased.
+    std::vector<bool> removed(n);
+    R_xlen_t first = n;
+    for (R_xlen_t i = 0; i < keys.size(); ++i) {
+      const auto it = positions.find(view(STRING_ELT(keys, i)));
+      if (it != positions.end()) {
+        removed[it->second] = true;
+        first = std::min(first, it->second);
+      }
+    }
+    if (first == n) return;
+    SEXP values = R_ExternalPtrProtected(ptr);
+    SEXP names = Rf_getAttrib(values, R_NamesSymbol);
+    R_xlen_t out = first;
+    for (R_xlen_t i = first; i < n; ++i) {
+      SEXP key = STRING_ELT(names, i);
+      if (removed[i]) {
+        positions.erase(view(key));
+      } else {
+        positions.at(view(key)) = out;
+        SET_STRING_ELT(names, out, key);
+        SET_VECTOR_ELT(values, out, VECTOR_ELT(values, i));
+        ++out;
+      }
+    }
+    for (R_xlen_t i = out; i < n; ++i) {
+      SET_STRING_ELT(names, i, R_BlankString);
+      SET_VECTOR_ELT(values, i, R_NilValue);
+    }
+    if (!out) clear(ptr);
+  }
+
+  SEXP lookup(SEXP values, SEXP key, SEXP fallback) const {
     const auto it = positions.find(view(key));
-    return it == positions.end() ? R_NilValue : VECTOR_ELT(values, it->second);
+    return it == positions.end() ? fallback : VECTOR_ELT(values, it->second);
   }
 
   void clear(SEXP ptr) {

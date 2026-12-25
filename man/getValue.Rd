@@ -4,15 +4,19 @@
 \alias{getValue}
 \title{Get a value from a container}
 \usage{
-getValue(container, key)
+getValue(container, key, ...)
 }
 \arguments{
 \item{container}{A container object.}
 
-\item{key}{The key to get.}
+\item{key}{One key or a vector of keys.}
+
+\item{...}{For dictionaries, \code{default} supplies a fallback for each
+absent key. It defaults to \code{NULL}. Stored values are returned as is.}
 }
 \value{
-The value.
+For dictionaries, one value for one key, an unnamed list for multiple
+  keys in request order, or \code{NULL} for no keys.
 }
 \description{
 Get a value from a container

@@ -49,8 +49,20 @@ dictionary_insert <- function(ptr, key, value) {
     invisible(.Call(`_recollections_dictionary_insert`, ptr, key, value))
 }
 
-dictionary_get <- function(ptr, keys) {
-    .Call(`_recollections_dictionary_get`, ptr, keys)
+dictionary_assign <- function(ptr, keys, values) {
+    invisible(.Call(`_recollections_dictionary_assign`, ptr, keys, values))
+}
+
+dictionary_has <- function(ptr, keys) {
+    .Call(`_recollections_dictionary_has`, ptr, keys)
+}
+
+dictionary_delete <- function(ptr, keys) {
+    invisible(.Call(`_recollections_dictionary_delete`, ptr, keys))
+}
+
+dictionary_get <- function(ptr, keys, fallback) {
+    .Call(`_recollections_dictionary_get`, ptr, keys, fallback)
 }
 
 dictionary_size <- function(ptr) {

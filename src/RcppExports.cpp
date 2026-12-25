@@ -133,14 +133,47 @@ BEGIN_RCPP
     return R_NilValue;
 END_RCPP
 }
-// dictionary_get
-SEXP dictionary_get(SEXP ptr, Rcpp::CharacterVector keys);
-RcppExport SEXP _recollections_dictionary_get(SEXP ptrSEXP, SEXP keysSEXP) {
+// dictionary_assign
+void dictionary_assign(SEXP ptr, Rcpp::CharacterVector keys, Rcpp::List values);
+RcppExport SEXP _recollections_dictionary_assign(SEXP ptrSEXP, SEXP keysSEXP, SEXP valuesSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type values(valuesSEXP);
+    dictionary_assign(ptr, keys, values);
+    return R_NilValue;
+END_RCPP
+}
+// dictionary_has
+Rcpp::LogicalVector dictionary_has(SEXP ptr, Rcpp::CharacterVector keys);
+RcppExport SEXP _recollections_dictionary_has(SEXP ptrSEXP, SEXP keysSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
     Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
-    rcpp_result_gen = Rcpp::wrap(dictionary_get(ptr, keys));
+    rcpp_result_gen = Rcpp::wrap(dictionary_has(ptr, keys));
+    return rcpp_result_gen;
+END_RCPP
+}
+// dictionary_delete
+void dictionary_delete(SEXP ptr, Rcpp::CharacterVector keys);
+RcppExport SEXP _recollections_dictionary_delete(SEXP ptrSEXP, SEXP keysSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
+    dictionary_delete(ptr, keys);
+    return R_NilValue;
+END_RCPP
+}
+// dictionary_get
+SEXP dictionary_get(SEXP ptr, Rcpp::CharacterVector keys, SEXP fallback);
+RcppExport SEXP _recollections_dictionary_get(SEXP ptrSEXP, SEXP keysSEXP, SEXP fallbackSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type fallback(fallbackSEXP);
+    rcpp_result_gen = Rcpp::wrap(dictionary_get(ptr, keys, fallback));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -202,7 +235,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_recollections_counter_total", (DL_FUNC) &_recollections_counter_total, 1},
     {"_recollections_dictionary_create", (DL_FUNC) &_recollections_dictionary_create, 2},
     {"_recollections_dictionary_insert", (DL_FUNC) &_recollections_dictionary_insert, 3},
-    {"_recollections_dictionary_get", (DL_FUNC) &_recollections_dictionary_get, 2},
+    {"_recollections_dictionary_assign", (DL_FUNC) &_recollections_dictionary_assign, 3},
+    {"_recollections_dictionary_has", (DL_FUNC) &_recollections_dictionary_has, 2},
+    {"_recollections_dictionary_delete", (DL_FUNC) &_recollections_dictionary_delete, 2},
+    {"_recollections_dictionary_get", (DL_FUNC) &_recollections_dictionary_get, 3},
     {"_recollections_dictionary_size", (DL_FUNC) &_recollections_dictionary_size, 1},
     {"_recollections_dictionary_clear", (DL_FUNC) &_recollections_dictionary_clear, 1},
     {"_recollections_dictionary_keys", (DL_FUNC) &_recollections_dictionary_keys, 1},

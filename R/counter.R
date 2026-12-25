@@ -51,7 +51,8 @@ size.Counter <- function(container) {
 }
 
 #' @export
-getValue.Counter <- function(container, key) {
+getValue.Counter <- function(container, key, ...) {
+  if (...length()) stop("Unexpected arguments")
   counter_get(container, collectionKeys(key))
 }
 

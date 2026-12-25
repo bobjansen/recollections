@@ -50,10 +50,13 @@ getIndex <- function(sequence) {
 
 #' Get a value from a container
 #' @param container A container object.
-#' @param key The key to get.
-#' @return The value.
+#' @param key One key or a vector of keys.
+#' @param ... For dictionaries, \code{default} supplies a fallback for each
+#'   absent key. It defaults to \code{NULL}. Stored values are returned as is.
+#' @return For dictionaries, one value for one key, an unnamed list for multiple
+#'   keys in request order, or \code{NULL} for no keys.
 #' @export
-getValue <- function(container, key) {
+getValue <- function(container, key, ...) {
   UseMethod('getValue')
 }
 
@@ -106,8 +109,10 @@ push <- function(container, value) {
 
 #' Set a value with the given key in the given container
 #' @param container A container object.
-#' @param key The key to set.
-#' @param value The value to set.
+#' @param key A key, or a vector of keys for a dictionary.
+#' @param value A single key stores the entire object. For multiple dictionary
+#'   keys, supply an equally long vector or list. Values are paired by position
+#'   without recycling. Later occurrences of a key overwrite earlier ones.
 #' @export
 setValue <- function(container, key, value) {
   UseMethod('setValue')
@@ -169,4 +174,22 @@ topAndPop <- function(container) {
 #' @export
 toList <- function(container) {
   UseMethod('toList')
+}
+
+#' Check dictionary membership
+#' @param container A dictionary.
+#' @param key One key or a vector of keys.
+#' @return A logical vector in request order. Stored \code{NULL} counts as present.
+#' @export
+hasKey <- function(container, key) {
+  UseMethod('hasKey')
+}
+
+#' Delete dictionary entries by key
+#' @param container A dictionary.
+#' @param key One key or a vector of keys. Absent and repeated keys are ignored.
+#' @return The modified dictionary, invisibly. Remaining keys retain their order.
+#' @export
+delete <- function(container, key) {
+  UseMethod('delete')
 }

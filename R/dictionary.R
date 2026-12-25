@@ -37,13 +37,19 @@ dictionary <- function(..., lst = NULL, keys = NULL, values = NULL) {
 }
 
 #' @export
-getValue.Dictionary <- function(container, key) {
-  dictionary_get(container, collectionKeys(key))
+getValue.Dictionary <- function(container, key, default = NULL, ...) {
+  if (...length()) stop("Unexpected arguments")
+  dictionary_get(container, collectionKeys(key), default)
 }
 
 #' @export
 setValue.Dictionary <- function(container, key, value) {
-  dictionary_insert(container, collectionKeys(key, TRUE), value)
+  key <- collectionKeys(key)
+  if (length(key) == 1L) {
+    dictionary_insert(container, key, value)
+  } else {
+    assignPairs(container, key, value)
+  }
   container
 }
 
@@ -97,4 +103,53 @@ size.Dictionary <- function(container) {
 #' @export
 toList.Dictionary <- function(container) {
   dictionary_list(container)
+}
+
+assignPairs <- function(container, keys, values) {
+  if (length(keys) != length(values)) stop("keys and values must have equal lengths")
+  if (!is.list(values)) values <- as.list(values)
+  dictionary_assign(container, keys, values)
+}
+
+#' @export
+hasKey.Dictionary <- function(container, key) {
+  dictionary_has(container, collectionKeys(key))
+}
+
+#' @export
+delete.Dictionary <- function(container, key) {
+  dictionary_delete(container, collectionKeys(key))
+  invisible(container)
+}
+
+#' Update a dictionary by reference
+#'
+#' Supply another dictionary, a named vector or list, or separate key and
+#' value vectors. Pairs are applied in order without recycling. For a single
+#' pair, \code{update(d, "a", list(x))} stores \code{x} under \code{"a"}.
+#' @param object A dictionary to modify.
+#' @param keys Source dictionary, named values, or keys paired with \code{values}.
+#' @param values A vector or list with one element per key.
+#' @param ... Unused.
+#' @return The updated dictionary, invisibly.
+#' @examples
+#' d <- dictionary()
+#' d[c("a", "b")] <- 1:2
+#' update(d, c("b", "c"), list(3L, NULL))
+#' hasKey(d, c("a", "c", "missing"))
+#' getValue(d, c("c", "missing"), default = NA)
+#' delete(d, c("a", "b"))
+#' @export
+update.Dictionary <- function(object, keys, values, ...) {
+  if (...length()) stop("Unexpected arguments")
+  if (missing(values)) {
+    values <- if (inherits(keys, "Dictionary")) dictionary_list(keys) else keys
+    keys <- names(values)
+    if (is.null(keys)) {
+      if (length(values)) stop("Supply named values or both keys and values")
+      keys <- character()
+    }
+  }
+  assignPairs(object, collectionKeys(keys), values)
+  invisible(object)
 }

@@ -18,26 +18,46 @@ static Dictionary& checked_dictionary(SEXP ptr) {
 SEXP dictionary_create(Rcpp::CharacterVector keys, Rcpp::List values) {
   DictionaryPtr ptr(new Dictionary(), true, dictionary_tag());
   ptr.attr("class") = "Dictionary";
-  ptr->initialize(ptr, keys, values);
+  ptr->assign(ptr, keys, values);
   return ptr;
 }
 
 // [[Rcpp::export(rng = false)]]
 void dictionary_insert(SEXP ptr, Rcpp::CharacterVector key, SEXP value) {
   if (key.size() != 1) Rcpp::stop("Expected one key");
-  checked_dictionary(ptr).insert(ptr, key, value);
+  checked_dictionary(ptr).insert(ptr, STRING_ELT(key, 0), value);
 }
 
 // [[Rcpp::export(rng = false)]]
-SEXP dictionary_get(SEXP ptr, Rcpp::CharacterVector keys) {
+void dictionary_assign(SEXP ptr, Rcpp::CharacterVector keys, Rcpp::List values) {
+  checked_dictionary(ptr).assign(ptr, keys, values);
+}
+
+// [[Rcpp::export(rng = false)]]
+Rcpp::LogicalVector dictionary_has(SEXP ptr, Rcpp::CharacterVector keys) {
+  const auto& dict = checked_dictionary(ptr);
+  Rcpp::LogicalVector found(keys.size());
+  for (R_xlen_t i = 0; i < keys.size(); ++i) {
+    found[i] = dict.contains(STRING_ELT(keys, i));
+  }
+  return found;
+}
+
+// [[Rcpp::export(rng = false)]]
+void dictionary_delete(SEXP ptr, Rcpp::CharacterVector keys) {
+  checked_dictionary(ptr).erase(ptr, keys);
+}
+
+// [[Rcpp::export(rng = false)]]
+SEXP dictionary_get(SEXP ptr, Rcpp::CharacterVector keys, SEXP fallback) {
   const auto& dict = checked_dictionary(ptr);
   SEXP values = R_ExternalPtrProtected(ptr);
   const auto n = keys.size();
   if (!n) return R_NilValue;
-  if (n == 1) return dict.lookup(values, STRING_ELT(keys, 0));
+  if (n == 1) return dict.lookup(values, STRING_ELT(keys, 0), fallback);
   Rcpp::List result(n);
   for (R_xlen_t i = 0; i < n; ++i) {
-    SET_VECTOR_ELT(result, i, dict.lookup(values, STRING_ELT(keys, i)));
+    SET_VECTOR_ELT(result, i, dict.lookup(values, STRING_ELT(keys, i), fallback));
   }
   return result;
 }

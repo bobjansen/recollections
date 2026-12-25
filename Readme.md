@@ -36,6 +36,22 @@ counts[c("a", "b", "c", "missing")] # 3 1 1 0
 
 ## Dictionary
 
+For multiple keys, supply one value per key. Values are matched by position
+without recycling. A single key can still hold an entire vector or list.
+
+```R
+library(recollections)
+d <- dictionary()
+d[c("a", "b", "c")] <- 1:3
+setValue(d, c("b", "c"), list(NULL, 4L))
+hasKey(d, c("a", "b", "missing"))                # TRUE TRUE FALSE
+getValue(d, c("b", "missing"), default = NA)     # list(NULL, NA)
+update(d, c("c", "d"), 5:6)
+update(d, dictionary(e = 7L))
+delete(d, c("a", "b"))
+toList(d)                                        # list(c = 5L, d = 6L, e = 7L)
+```
+
 ```R
 # Function and indexing style
 dict <- recollections::dictionary()
