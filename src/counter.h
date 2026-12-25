@@ -1,6 +1,7 @@
 #pragma once
 
 #include <climits>
+#include <cstdint>
 #include <string>
 #include <unordered_map>
 #include <Rcpp.h>
@@ -12,18 +13,34 @@ public:
   void update(Rcpp::CharacterVector items) {
     // Check the whole batch before mutating, including repeated keys.
     std::unordered_map<std::string, int> pending;
-    for (R_xlen_t i = 0; i < items.size(); ++i) {
+    // R interns strings. Cache recent lookups only while this vector owns
+    // the strings. A collision just falls back to the full string lookup.
+    struct Entry { SEXP item; int* count; };
+    Entry cache[1024] = {};
+    SEXP input = items;
+    const auto data = static_cast<const SEXP*>(DATAPTR_OR_NULL(input));
+    const R_xlen_t n = items.size();
+    for (R_xlen_t i = 0; i < n; ++i) {
       if (i % 65536 == 0) Rcpp::checkUserInterrupt();
-      SEXP item = STRING_ELT(items, i);
+      SEXP item = data ? data[i] : STRING_ELT(input, i);
       if (item == NA_STRING) continue;
-      std::string key(CHAR(item));
-      auto it = pending.find(key);
-      if (it == pending.end()) {
-        auto current = counts.find(key);
-        it = pending.emplace(key, current == counts.end() ? 0 : current->second).first;
+      auto& slot = cache[(reinterpret_cast<std::uintptr_t>(item) >> 4) % 1024];
+      if (!data || slot.item != item) {
+        std::string key(CHAR(item));
+        auto it = pending.find(key);
+        if (it == pending.end()) {
+          auto current = counts.find(key);
+          it = pending.emplace(key, current == counts.end() ? 0 : current->second).first;
+        }
+        // unordered_map rehashing preserves pointers to elements.
+        slot = {item, &it->second};
       }
-      if (it->second == INT_MAX) Rcpp::stop("Counter overflow");
-      ++it->second;
+      if (*slot.count == INT_MAX) Rcpp::stop("Counter overflow");
+      ++*slot.count;
+    }
+    if (counts.empty()) {
+      counts.swap(pending);
+      return;
     }
     for (const auto& kv : pending) counts[kv.first] = kv.second;
   }

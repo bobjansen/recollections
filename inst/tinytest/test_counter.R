@@ -48,3 +48,12 @@ expect_error(counter(x = NA_integer_))
 expect_error(counts[NA_character_])
 unicode <- c("\u00e9", "\u732b", "\u00e9")
 expect_identical(counter(unicode)[unicode], c(2L, 1L, 2L))
+
+# Exercise repeated keys across map growth, cache collisions and updates.
+many <- sprintf("item-%05d", seq_len(5000L))
+batch <- c(many, rev(many), many[1:100], NA_character_)
+growing <- counter(batch)
+update(growing, rev(batch))
+expect_identical(growing[many], c(rep(6L, 100), rep(4L, 4900)))
+expect_equal(size(growing), length(many))
+expect_identical(counter(as.character(1:1000))[c("1", "1000")], c(1L, 1L))
