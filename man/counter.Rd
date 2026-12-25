@@ -3,42 +3,65 @@
 \name{counter}
 \alias{counter}
 \alias{update.Counter}
-\title{Count observations by character, integer or double key}
+\title{Count observations with optional weights}
 \usage{
-counter(..., type = NULL)
+counter(..., type = NULL, count = "integer", weights = NULL)
 
-\method{update}{Counter}(object, items, ...)
+\method{update}{Counter}(object, items, weights = NULL, ...)
 }
 \arguments{
-\item{...}{Named integer counts or one vector of observations.}
+\item{...}{Named initial counts or one vector of observations.}
 
-\item{type}{Optional key type: \code{"character"}, \code{"integer"} or
-\code{"double"}. Inferred for plain integer and double observations.
-Empty counters, named counts, factors and lists default to character keys.
-Use \code{type = "character"} to convert numeric observations to strings.}
+\item{type}{Optional key type, one of "character", "integer", "double" or
+"integer64". Inferred for plain numeric and integer64 observations.
+Empty counters, named counts, factors and lists default to character keys.}
+
+\item{count}{Storage type for counts, "integer" (default), "double" or
+"integer64". Only double counters accept fractional weights.}
+
+\item{weights}{One finite weight per observation, without recycling.
+Defaults to one. Even skipped observations require valid weights.}
 
 \item{object}{A Counter.}
 
-\item{items}{Observations to add. Counts above the integer limit raise an error.}
+\item{items}{Observations to add.}
 }
 \value{
 A Counter.
 }
 \description{
-Named arguments set integer counts. A single unnamed vector supplies
-observations. Numeric matrices are counted across all entries. Missing
-observations (including numeric NaN) are skipped. Absent keys return zero.
-Numeric counters accept plain integers and doubles. Integer counters reject
-fractional and out-of-range keys. Double keys use exact equality.
-Use \code{keys()} to get the original key type. List names are always strings.
-Counts may be negative. Updates mutate the counter by reference.
-Counters hold a native pointer valid only in the current session.
-For storage or transfer, save the counts returned by \code{toList()}.
+A single unnamed vector supplies observations. Named arguments initialize
+individual counts. Numeric matrices are counted across all entries.
+Missing observations (including NaN) are skipped. Absent keys return zero.
+Integer keys reject fractional and out-of-range values. Double keys use
+exact equality. List names are always strings.
+}
+\details{
+Updates mutate the counter by reference. Weights are added in input order,
+including for repeated keys. Negative and zero weights are allowed. A key
+whose count reaches zero is retained. Invalid weights, incompatible keys and
+overflow reject the batch before any counts change.
+
+Use \code{keys()} and \code{values()} for aligned, typed snapshots.
+Native pointers are valid only in the current R session. Save these
+snapshots or \code{toList()} for storage across sessions.
+
+For integer64 keys or counts, install the optional package \pkg{bit64}.
+Pass large numbers as \code{bit64::as.integer64("9007199254740993")} to
+avoid precision loss. Plain doubles must be whole and smaller in magnitude
+than 2^53 for conversion to integer64. The most negative signed integer
+is reserved for NA. Integer64 totals use checked integer64 arithmetic.
 }
 \examples{
 pairs <- counter(outer(1:3, 1:3, "+"))
 pairs[c(2, 4, 6)]
-x <- counter(type = "double")
-update(x, c(0.5, 0.5, 2))
-keys(x)
+x <- counter(c("tea", "tea", "coffee"), weights = c(2, 3, 1))
+update(x, c("tea", "coffee"), weights = c(-1, 4))
+values(x)
+counter(c(1, 1), count = "double", weights = c(0.5, 0.25))
+if (requireNamespace("bit64", quietly = TRUE)) {
+  visits <- counter(type = "integer", count = "integer64")
+  update(visits, c(1L, 1L), weights = c(2^31, 1))
+  sum(visits)
+}
 }

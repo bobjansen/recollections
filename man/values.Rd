@@ -7,11 +7,11 @@
 values(container)
 }
 \arguments{
-\item{container}{A dictionary or set.}
+\item{container}{A dictionary, set or counter.}
 }
 \value{
 An unnamed snapshot in the same order as \code{keys(container)}.
-  Atomic dictionaries return a vector of their value type. List dictionaries
+  Counter values retain the count type. Atomic dictionaries return a vector of their value type. List dictionaries
   always return a list, even for zero or one entry.
 }
 \description{

@@ -70,9 +70,9 @@ keys <- function(container) {
 
 #' Get the values in a container
 #'
-#' @param container A dictionary or set.
+#' @param container A dictionary, set or counter.
 #' @return An unnamed snapshot in the same order as \code{keys(container)}.
-#'   Atomic dictionaries return a vector of their value type. List dictionaries
+#'   Counter values retain the count type. Atomic dictionaries return a vector of their value type. List dictionaries
 #'   always return a list, even for zero or one entry.
 #' @examples
 #' d <- dictionary(keys = c("tea", "coffee"), values = c(2, 3.5))

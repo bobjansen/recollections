@@ -12,22 +12,24 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // counter_create
-SEXP counter_create(std::string type);
-RcppExport SEXP _recollections_counter_create(SEXP typeSEXP) {
+SEXP counter_create(std::string type, std::string count);
+RcppExport SEXP _recollections_counter_create(SEXP typeSEXP, SEXP countSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< std::string >::type type(typeSEXP);
-    rcpp_result_gen = Rcpp::wrap(counter_create(type));
+    Rcpp::traits::input_parameter< std::string >::type count(countSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_create(type, count));
     return rcpp_result_gen;
 END_RCPP
 }
 // counter_update
-void counter_update(SEXP ptr, SEXP items);
-RcppExport SEXP _recollections_counter_update(SEXP ptrSEXP, SEXP itemsSEXP) {
+void counter_update(SEXP ptr, SEXP items, SEXP weights);
+RcppExport SEXP _recollections_counter_update(SEXP ptrSEXP, SEXP itemsSEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
     Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
-    counter_update(ptr, items);
+    Rcpp::traits::input_parameter< SEXP >::type weights(weightsSEXP);
+    counter_update(ptr, items, weights);
     return R_NilValue;
 END_RCPP
 }
@@ -42,7 +44,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // counter_get
-Rcpp::IntegerVector counter_get(SEXP ptr, SEXP keys);
+SEXP counter_get(SEXP ptr, SEXP keys);
 RcppExport SEXP _recollections_counter_get(SEXP ptrSEXP, SEXP keysSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -53,12 +55,12 @@ BEGIN_RCPP
 END_RCPP
 }
 // counter_insert
-void counter_insert(SEXP ptr, SEXP key, int value);
+void counter_insert(SEXP ptr, SEXP key, SEXP value);
 RcppExport SEXP _recollections_counter_insert(SEXP ptrSEXP, SEXP keySEXP, SEXP valueSEXP) {
 BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
     Rcpp::traits::input_parameter< SEXP >::type key(keySEXP);
-    Rcpp::traits::input_parameter< int >::type value(valueSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type value(valueSEXP);
     counter_insert(ptr, key, value);
     return R_NilValue;
 END_RCPP
@@ -92,6 +94,16 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// counter_values
+SEXP counter_values(SEXP ptr);
+RcppExport SEXP _recollections_counter_values(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_values(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // counter_list
 Rcpp::List counter_list(SEXP ptr);
 RcppExport SEXP _recollections_counter_list(SEXP ptrSEXP) {
@@ -103,7 +115,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // counter_total
-double counter_total(SEXP ptr);
+SEXP counter_total(SEXP ptr);
 RcppExport SEXP _recollections_counter_total(SEXP ptrSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -112,8 +124,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// counter_sum64
+SEXP counter_sum64(Rcpp::List terms, bool remove_na);
+RcppExport SEXP _recollections_counter_sum64(SEXP termsSEXP, SEXP remove_naSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::List >::type terms(termsSEXP);
+    Rcpp::traits::input_parameter< bool >::type remove_na(remove_naSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_sum64(terms, remove_na));
+    return rcpp_result_gen;
+END_RCPP
+}
 // counter_most_common
-Rcpp::IntegerVector counter_most_common(SEXP ptr, int k);
+SEXP counter_most_common(SEXP ptr, int k);
 RcppExport SEXP _recollections_counter_most_common(SEXP ptrSEXP, SEXP kSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -310,16 +333,18 @@ RcppExport SEXP _rcpp_module_boot_bounded_priority_queue_module();
 RcppExport SEXP _rcpp_module_boot_sequence_module();
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_recollections_counter_create", (DL_FUNC) &_recollections_counter_create, 1},
-    {"_recollections_counter_update", (DL_FUNC) &_recollections_counter_update, 2},
+    {"_recollections_counter_create", (DL_FUNC) &_recollections_counter_create, 2},
+    {"_recollections_counter_update", (DL_FUNC) &_recollections_counter_update, 3},
     {"_recollections_counter_size", (DL_FUNC) &_recollections_counter_size, 1},
     {"_recollections_counter_get", (DL_FUNC) &_recollections_counter_get, 2},
     {"_recollections_counter_insert", (DL_FUNC) &_recollections_counter_insert, 3},
     {"_recollections_counter_clear", (DL_FUNC) &_recollections_counter_clear, 1},
     {"_recollections_counter_empty", (DL_FUNC) &_recollections_counter_empty, 1},
     {"_recollections_counter_keys", (DL_FUNC) &_recollections_counter_keys, 1},
+    {"_recollections_counter_values", (DL_FUNC) &_recollections_counter_values, 1},
     {"_recollections_counter_list", (DL_FUNC) &_recollections_counter_list, 1},
     {"_recollections_counter_total", (DL_FUNC) &_recollections_counter_total, 1},
+    {"_recollections_counter_sum64", (DL_FUNC) &_recollections_counter_sum64, 2},
     {"_recollections_counter_most_common", (DL_FUNC) &_recollections_counter_most_common, 2},
     {"_recollections_dictionary_create", (DL_FUNC) &_recollections_dictionary_create, 2},
     {"_recollections_dictionary_assign", (DL_FUNC) &_recollections_dictionary_assign, 3},

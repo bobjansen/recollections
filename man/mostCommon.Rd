@@ -12,7 +12,7 @@ mostCommon(x, k = 10L)
 \item{k}{Maximum number of entries to return, a non-negative integer.}
 }
 \value{
-A named integer vector in descending order of count.
+A named vector of the count type in descending order of count.
 }
 \description{
 Returns up to \code{k} entries from a \code{\link{counter}} without

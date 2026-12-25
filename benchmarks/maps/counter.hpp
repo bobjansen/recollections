@@ -2,13 +2,15 @@
 #include <Rcpp.h>
 #include <climits>
 
+template<class Count>
 class NativeCounter {
-  Store counts;
+  using Backend = CountStore<Count>;
+  Backend counts;
 public:
-  void update(Rcpp::CharacterVector items) {
-    Store pending;
+  void update(Rcpp::CharacterVector items, Weights<Count> weights) {
+    Backend pending;
 #if CACHE
-    struct Entry { SEXP item; Store::Value index; };
+    struct Entry { SEXP item; typename Backend::Value index; };
     Entry cache[1024] = {};
 #endif
     SEXP input = items;
@@ -22,12 +24,11 @@ public:
       auto& slot = cache[(reinterpret_cast<std::uintptr_t>(item) >> 4) % 1024];
       if (!data || slot.item != item)
         slot = {item, pending.find_or_add(CHAR(item), &counts)};
-      int& value = pending.count(slot.index);
+      Count& value = pending.count(slot.index);
 #else
-      int& value = pending.count(pending.find_or_add(CHAR(item), &counts));
+      Count& value = pending.count(pending.find_or_add(CHAR(item), &counts));
 #endif
-      if (value == INT_MAX) Rcpp::stop("Counter overflow");
-      ++value;
+      value = add_count(value, weights[i]);
     }
     if (empty()) {
       counts = std::move(pending);
@@ -36,14 +37,13 @@ public:
     }
   }
 
-  void insert(std::string key, int value) {
-    if (value == NA_INTEGER) Rcpp::stop("Missing count");
+  void insert(std::string key, Count value) {
     counts.set(key, value);
   }
 
-  Rcpp::IntegerVector at(const std::vector<std::string>& keys) const {
-    Rcpp::IntegerVector result(keys.size());
-    for (size_t i = 0; i < keys.size(); ++i) result[i] = counts.lookup(keys[i]);
+  auto at(const std::vector<std::string>& keys) const {
+    auto result = count_vector<Count>(keys.size());
+    for (size_t i = 0; i < keys.size(); ++i) write_count(result, i, counts.lookup(keys[i]));
     return result;
   }
 
@@ -54,29 +54,12 @@ public:
     return result;
   }
 
-  Rcpp::List list() const {
-    Rcpp::List result(size());
-    R_xlen_t i = 0;
-    for (const auto& kv : counts.map) result[i++] = counts.get(kv.second);
-    if (!empty()) result.attr("names") = keys();
-    return result;
-  }
-
   template <typename Visitor>
   void forEach(Visitor visit) const {
     for (const auto& kv : counts.map) visit(kv.first, counts.get(kv.second));
   }
 
-  double total() const {
-    double sum = 0;
-#if INDEXED
-    for (int n : counts.values) sum += n;
-#else
-    for (const auto& kv : counts.map) sum += kv.second;
-#endif
-    return sum;
-  }
-  void clear() { counts = Store{}; }
+  void clear() { counts = Backend{}; }
   bool empty() const { return counts.map.empty(); }
   size_t size() const { return counts.map.size(); }
 };

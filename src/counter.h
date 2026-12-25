@@ -1,5 +1,6 @@
 #pragma once
 
+#include "counter_types.h"
 #include <climits>
 #include <cstdint>
 #include <string>
@@ -7,12 +8,13 @@
 #include <Rcpp.h>
 #include "vendor/ankerl/unordered_dense.h"
 
+template<class Count>
 class NativeCounter {
   using Index = std::uint32_t;
   ankerl::unordered_dense::map<std::string, Index> positions;
-  std::vector<int> counts;
+  std::vector<Count> counts;
 
-  int lookup(const std::string& key) const {
+  Count lookup(const std::string& key) const {
     auto it = positions.find(key);
     return it == positions.end() ? 0 : counts[it->second];
   }
@@ -34,7 +36,7 @@ class NativeCounter {
   }
 
 public:
-  void update(Rcpp::CharacterVector items) {
+  void update(Rcpp::CharacterVector items, Weights<Count> weights) {
     // Validate the entire batch for overflow before changing existing counts.
     NativeCounter pending;
     // R interns strings. Cache indices only while the input owns the strings.
@@ -51,9 +53,8 @@ public:
       if (!data || slot.item != item) {
         slot = {item, pending.position(CHAR(item), this)};
       }
-      int& count = pending.counts[slot.index];
-      if (count == INT_MAX) Rcpp::stop("Counter overflow");
-      ++count;
+      Count& count = pending.counts[slot.index];
+      count = add_count(count, weights[i]);
     }
     if (empty()) {
       positions.swap(pending.positions);
@@ -65,15 +66,14 @@ public:
     }
   }
 
-  void insert(const std::string& key, int value) {
-    if (value == NA_INTEGER) Rcpp::stop("Missing count");
+  void insert(const std::string& key, Count value) {
     const auto index = position(key);
     counts[index] = value;
   }
 
-  Rcpp::IntegerVector at(const std::vector<std::string>& keys) const {
-    Rcpp::IntegerVector result(keys.size());
-    for (size_t i = 0; i < keys.size(); ++i) result[i] = lookup(keys[i]);
+  auto at(const std::vector<std::string>& keys) const {
+    auto result = count_vector<Count>(keys.size());
+    for (size_t i = 0; i < keys.size(); ++i) write_count(result, i, lookup(keys[i]));
     return result;
   }
 
@@ -86,12 +86,6 @@ public:
   template <typename Visitor>
   void forEach(Visitor visit) const {
     for (const auto& kv : positions) visit(kv.first, counts[kv.second]);
-  }
-
-  double total() const {
-    double sum = 0;
-    for (int count : counts) sum += count;
-    return sum;
   }
 
   void clear() {

@@ -6,16 +6,17 @@
 #include <vector>
 
 // MAP and INDEXED are supplied by the isolated benchmark build.
-struct Store {
+template<class Count>
+struct CountStore {
 #if INDEXED
   using Value = std::uint32_t;
-  std::vector<int> values;
+  std::vector<Count> values;
 #else
-  using Value = int;
+  using Value = Count;
 #endif
   MAP<std::string, Value> map;
 
-  int get(Value value) const {
+  Count get(Value value) const {
 #if INDEXED
     return values[value];
 #else
@@ -23,16 +24,16 @@ struct Store {
 #endif
   }
 
-  int lookup(const std::string& key) const {
+  Count lookup(const std::string& key) const {
     auto it = map.find(key);
     return it == map.end() ? 0 : get(it->second);
   }
 
   // Only keep the reference for the current operation, never across inserts.
-  Value& find_or_add(const std::string& key, const Store* initial = nullptr) {
+  Value& find_or_add(const std::string& key, const CountStore* initial = nullptr) {
     auto it = map.find(key);
     if (it == map.end()) {
-      int n = initial ? initial->lookup(key) : 0;
+      Count n = initial ? initial->lookup(key) : 0;
 #if INDEXED
       if (values.size() > std::numeric_limits<Value>::max())
         throw std::overflow_error("Index overflow");
@@ -49,7 +50,7 @@ struct Store {
 #endif
   }
 
-  int& count(Value& value) {
+  Count& count(Value& value) {
 #if INDEXED
     return values[value];
 #else
@@ -57,5 +58,7 @@ struct Store {
 #endif
   }
 
-  void set(const std::string& key, int n) { count(find_or_add(key)) = n; }
+  void set(const std::string& key, Count n) { count(find_or_add(key)) = n; }
 };
+
+using Store = CountStore<int>;
