@@ -1,45 +1,79 @@
 # recollections
 
-Collections for R are collections as can be found in Python's collections
-module implemented using Rcpp.
+R collections for data that arrives in batches. Keep running counts, look up
+many keys at once, or keep the highest-priority items as they arrive.
 
-Very much a work in progress.
+## What did we sell today?
 
-# Supported data structures
+Each order is a drink name. Start a tally in the morning and add the afternoon
+orders to the same counter.
 
-Source builds require C++17. The counter and dictionary use the bundled headers from
-[ankerl::unordered_dense 5.5.0](https://github.com/martinus/unordered_dense/tree/v5.5.0).
+```r
+library(recollections)
 
-- Counter with a dense hash index and contiguous integer counts
-- Bounded priority queue based on `std::multimap`
-- Dictionary with a dense hash index and R-managed values
-- Priority queue based on `std::priority_queue`
-- String Builder (custom implementation based on `std::vector<std::string>`
+menu <- c("coffee", "tea", "cocoa", "juice")
+sold <- counter(c("coffee", "tea", "coffee"))
+sold[menu]  # 2 1 0 0
 
-and several sequences:
-- Cyclic Sequence
-- Prime Sequence
-- Step Sequence
-
-which can be accessed using `nextItem(sequence)`, `take(sequence, n)` and
-`takeWhile(sequence, fun)`.
-
-# Example use
-
-## Counter
-
-```R
-counts <- recollections::counter(c("a", "a", "b"))
-update(counts, c("a", "c", NA_character_))
-counts[c("a", "b", "c", "missing")] # 3 1 1 0
+update(sold, c("cocoa", "coffee", "tea"))
+sold[menu]  # 3 2 1 0
 ```
 
-## Dictionary
+You can discard each batch after counting it. Ask for drinks in any order,
+and a drink that hasn't sold yet gets a zero.
+
+Now look up the prices in the same order and calculate revenue.
+
+```r
+prices <- dictionary()
+prices[menu] <- c(3, 2, 4, 3.50)
+units <- sold[menu]
+revenue <- units * unlist(prices[menu], use.names = FALSE)
+data.frame(drink = menu, units, revenue)
+sum(revenue)  # 17
+```
+
+| Drink | Units | Revenue |
+|:---|---:|---:|
+| Coffee | 3 | $9 |
+| Tea | 2 | $4 |
+| Cocoa | 1 | $4 |
+| Juice | 0 | $0 |
+| **Total** | **6** | **$17** |
+
+Run the [full demo](demo/cafe.R) to see both the morning and closing reports.
+
+```r
+demo(cafe, package = "recollections", echo = FALSE, ask = FALSE)
+```
+
+**Updates happen in place.** If you write `backup <- sold`, both names refer to
+the same counter. Use `toList(sold)` to take a snapshot of the counts.
+
+## What about a million orders?
+
+On one Linux machine with R 4.5.2, counting 100 batches of 10,000 orders
+across 100 menu items took **6.1 ms** with `counter()`, **13.4 ms** with
+`match()` and `tabulate()`, and **26.2 ms** with `factor()` and `table()`.
+
+These are medians of 21 runs with input generation excluded. All three
+returned identical counts in menu order. The [benchmark](benchmarks/orders.R)
+uses a fixed menu. A counter also accepts new items as they appear.
+
+## Install from a checkout
+
+With R 4.1 or later, a C++17 compiler and the `pak` package, run
+`pak::local_install()` from the repository root. The counter and dictionary
+use the bundled [ankerl headers](https://github.com/martinus/unordered_dense/tree/v5.5.0).
+
+## More examples
+
+### Dictionary
 
 For multiple keys, supply one value per key. Values are matched by position
 without recycling. A single key can still hold an entire vector or list.
 
-```R
+```r
 library(recollections)
 d <- dictionary()
 d[c("a", "b", "c")] <- 1:3
@@ -52,7 +86,10 @@ delete(d, c("a", "b"))
 toList(d)                                        # list(c = 5L, d = 6L, e = 7L)
 ```
 
-```R
+<details>
+<summary>Single keys and pipes</summary>
+
+```r
 # Function and indexing style
 dict <- recollections::dictionary()
 dict['foo'] <- 1L
@@ -68,9 +105,22 @@ dict['bar'] # 2L
 dict['foo'] # 1L
 ```
 
-## Lazy sequences
+</details>
 
-```R
+### Keep the two most urgent tickets
+
+```r
+tickets <- boundedPriorityQueue(2L)
+setValue(tickets, 5L, "Printer jam")
+setValue(tickets, 9L, "Checkout offline")
+setValue(tickets, 2L, "Update signage")
+topAndPop(tickets)  # "Checkout offline"
+top(tickets)        # "Printer jam"
+```
+
+### Lazy sequences
+
+```r
 cycleSeq <- cycleSequence(5, 25, 5)
 unlist(take(cycleSeq, 10L))  # [1]  5 10 15 20 5 10 15 20 5 10
 
@@ -85,18 +135,23 @@ stepSeq <- stepSequence(5L, 4L)
 unlist(take(stepSeq, 10L))  # [1]  5  9 13 17 21 25 29 33 37 41
 ```
 
-# API
+## Other collections
 
-The data structures have the following S3-methods (where applicable):
+- `priorityQueue()` keeps integers in priority order.
+- `stringBuilder()` collects text chunks for `toString()`.
+- `integerSequence()` generates natural numbers on demand.
 
-- `clear()` clears the contents of a container
-- `empty()` check for emptiness
-- `filter()` find all elements that satisfy a test
-- `keys()` gathers all keys in a container
-- `map()` applies a function to all values in a container
-- `pop()` removes the top item from a container
-- `push()` adds an element to a container
-- `setValue()` sets a value for a key
-- `size()` the size of a container
-- `top()` the top item from a container
-- `topAndPop()` returns and removes the top element of a container
+Use `help(package = "recollections")` for the function reference.
+
+<details>
+<summary>Common operations</summary>
+
+| Task | Functions |
+|:---|:---|
+| Inspect a collection | `size()`, `empty()`, `keys()`, `toList()` |
+| Read or change entries | `hasKey()`, `getValue()`, `setValue()`, `update()`, `delete()`, `clear()` |
+| Transform a dictionary | `map()`, `filter()` |
+| Work with queues | `push()`, `top()`, `pop()`, `topAndPop()` |
+| Read a sequence | `peek()`, `nextItem()`, `take()`, `takeWhile()` |
+
+</details>
