@@ -80,3 +80,35 @@ dictionary_keys <- function(ptr, labels = FALSE, limit = -1L) {
 dictionary_values <- function(ptr, limit = -1L) {
     .Call(`_recollections_dictionary_values`, ptr, limit)
 }
+
+set_create <- function(items) {
+    .Call(`_recollections_set_create`, items)
+}
+
+set_update <- function(ptr, items) {
+    invisible(.Call(`_recollections_set_update`, ptr, items))
+}
+
+set_delete <- function(ptr, items) {
+    invisible(.Call(`_recollections_set_delete`, ptr, items))
+}
+
+set_has <- function(ptr, items) {
+    .Call(`_recollections_set_has`, ptr, items)
+}
+
+set_clear <- function(ptr) {
+    invisible(.Call(`_recollections_set_clear`, ptr))
+}
+
+set_size <- function(ptr) {
+    .Call(`_recollections_set_size`, ptr)
+}
+
+set_values <- function(ptr, limit = -1L) {
+    .Call(`_recollections_set_values`, ptr, limit)
+}
+
+set_combine <- function(left, right, op) {
+    .Call(`_recollections_set_combine`, left, right, op)
+}

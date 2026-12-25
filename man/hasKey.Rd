@@ -2,12 +2,12 @@
 % Please edit documentation in R/s3.R
 \name{hasKey}
 \alias{hasKey}
-\title{Check dictionary membership}
+\title{Check dictionary or set membership}
 \usage{
 hasKey(container, key)
 }
 \arguments{
-\item{container}{A dictionary.}
+\item{container}{A dictionary or set.}
 
 \item{key}{One key or a vector of keys.}
 }
@@ -15,5 +15,5 @@ hasKey(container, key)
 A logical vector in request order. Stored \code{NULL} counts as present.
 }
 \description{
-Check dictionary membership
+Check dictionary or set membership
 }

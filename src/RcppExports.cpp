@@ -220,6 +220,89 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// set_create
+SEXP set_create(SEXP items);
+RcppExport SEXP _recollections_set_create(SEXP itemsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
+    rcpp_result_gen = Rcpp::wrap(set_create(items));
+    return rcpp_result_gen;
+END_RCPP
+}
+// set_update
+void set_update(SEXP ptr, SEXP items);
+RcppExport SEXP _recollections_set_update(SEXP ptrSEXP, SEXP itemsSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
+    set_update(ptr, items);
+    return R_NilValue;
+END_RCPP
+}
+// set_delete
+void set_delete(SEXP ptr, SEXP items);
+RcppExport SEXP _recollections_set_delete(SEXP ptrSEXP, SEXP itemsSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
+    set_delete(ptr, items);
+    return R_NilValue;
+END_RCPP
+}
+// set_has
+Rcpp::LogicalVector set_has(SEXP ptr, SEXP items);
+RcppExport SEXP _recollections_set_has(SEXP ptrSEXP, SEXP itemsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
+    rcpp_result_gen = Rcpp::wrap(set_has(ptr, items));
+    return rcpp_result_gen;
+END_RCPP
+}
+// set_clear
+void set_clear(SEXP ptr);
+RcppExport SEXP _recollections_set_clear(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    set_clear(ptr);
+    return R_NilValue;
+END_RCPP
+}
+// set_size
+SEXP set_size(SEXP ptr);
+RcppExport SEXP _recollections_set_size(SEXP ptrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    rcpp_result_gen = Rcpp::wrap(set_size(ptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// set_values
+SEXP set_values(SEXP ptr, int limit);
+RcppExport SEXP _recollections_set_values(SEXP ptrSEXP, SEXP limitSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type limit(limitSEXP);
+    rcpp_result_gen = Rcpp::wrap(set_values(ptr, limit));
+    return rcpp_result_gen;
+END_RCPP
+}
+// set_combine
+SEXP set_combine(SEXP left, SEXP right, std::string op);
+RcppExport SEXP _recollections_set_combine(SEXP leftSEXP, SEXP rightSEXP, SEXP opSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type left(leftSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type right(rightSEXP);
+    Rcpp::traits::input_parameter< std::string >::type op(opSEXP);
+    rcpp_result_gen = Rcpp::wrap(set_combine(left, right, op));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 RcppExport SEXP _rcpp_module_boot_string_builder_module();
 RcppExport SEXP _rcpp_module_boot_priority_queue_module();
@@ -247,6 +330,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"_recollections_dictionary_clear", (DL_FUNC) &_recollections_dictionary_clear, 1},
     {"_recollections_dictionary_keys", (DL_FUNC) &_recollections_dictionary_keys, 3},
     {"_recollections_dictionary_values", (DL_FUNC) &_recollections_dictionary_values, 2},
+    {"_recollections_set_create", (DL_FUNC) &_recollections_set_create, 1},
+    {"_recollections_set_update", (DL_FUNC) &_recollections_set_update, 2},
+    {"_recollections_set_delete", (DL_FUNC) &_recollections_set_delete, 2},
+    {"_recollections_set_has", (DL_FUNC) &_recollections_set_has, 2},
+    {"_recollections_set_clear", (DL_FUNC) &_recollections_set_clear, 1},
+    {"_recollections_set_size", (DL_FUNC) &_recollections_set_size, 1},
+    {"_recollections_set_values", (DL_FUNC) &_recollections_set_values, 2},
+    {"_recollections_set_combine", (DL_FUNC) &_recollections_set_combine, 3},
     {"_rcpp_module_boot_string_builder_module", (DL_FUNC) &_rcpp_module_boot_string_builder_module, 0},
     {"_rcpp_module_boot_priority_queue_module", (DL_FUNC) &_rcpp_module_boot_priority_queue_module, 0},
     {"_rcpp_module_boot_bounded_priority_queue_module", (DL_FUNC) &_rcpp_module_boot_bounded_priority_queue_module, 0},

@@ -25,3 +25,35 @@ collectionKeys <- function(key, single = FALSE) {
   if (anyNA(key) || (single && length(key) != 1L)) stop("Invalid key")
   enc2utf8(key)
 }
+
+typedAtomic <- function(x, type) {
+  if (!is.object(x)) {
+    if (typeof(x) == type) return(x)
+    if (type == "double" && is.integer(x)) return(as.double(x))
+    if (type == "integer" && is.double(x)) {
+      integers <- suppressWarnings(as.integer(x))
+      if (identical(as.double(integers), as.vector(x)))
+        return(integers)
+    }
+    if (is.logical(x) && all(is.na(x))) return(as.vector(x, type))
+  }
+  stop("Expected ", type, " data")
+}
+
+typedKeys <- function(x, type) {
+  if (type == "character") return(collectionKeys(x))
+  x <- typedAtomic(x, type)
+  if (anyNA(x)) stop("Invalid key")
+  x
+}
+
+# Avoid invoking arbitrary print methods on objects in list dictionaries.
+collectionPreview <- function(x) {
+  if (is.null(x)) return("NULL")
+  if (is.object(x) || !is.atomic(x) || length(x) != 1L)
+    return(paste0("<", class(x)[1L], ">"))
+  if (!is.character(x)) return(as.character(x))
+  if (is.na(x)) return("NA")
+  if (nchar(x) > 30L) x <- paste0(substr(x, 1L, 27L), "...")
+  encodeString(x, quote = '"')
+}

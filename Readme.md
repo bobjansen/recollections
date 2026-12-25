@@ -195,6 +195,44 @@ uses a fixed menu. A counter also accepts new items as they appear.
 
 </details>
 
+### Set
+
+Which visitors are new today? A set keeps each ID once, even when a visitor
+shows up in several batches.
+
+```r
+library(recollections)
+seen <- set(c(10L, 20L, 10L))
+today <- set(c(20L, 30L, 30L, 40L))
+
+sort(values(today - seen))          # 30 40
+values(today & seen)                # 20
+length(today | seen)                # 4
+
+update(seen, today)
+hasKey(seen, c(40L, 50L, 10L))       # TRUE FALSE TRUE
+delete(seen, 20L)
+length(seen)                        # 3
+```
+
+Start empty with `set(type = "integer")`, `set(type = "double")` or
+`set()` for character data. `hashSet()` is an alias. Missing elements are
+rejected. Element order is unspecified. The operators return independent
+sets, while `update()`, `push()`, `delete()` and `clear()` mutate by reference.
+
+Use `hasKey(seen, batch)` for repeated membership checks. Base R's
+`batch %in% values(seen)` takes a snapshot and builds a new lookup table.
+
+| 10,000 queries against 100,000 IDs | Existing Set | Build Set and query | Base R `%in%` |
+|---|---:|---:|---:|
+| Integer | 0.14 ms | 1.59 ms | 1.63 ms |
+| Double | 0.23 ms | 2.48 ms | 2.21 ms |
+| Character | 0.58 ms | 6.32 ms | 1.97 ms |
+
+[Reproduce the benchmark](benchmarks/set.R). Local medians of 31 runs on
+Linux with R 4.5.2. The base column uses the original vector. For a single
+batch of character queries, base R wins. Reusing the Set pays off across batches.
+
 ### Dictionary
 
 Build a lookup table from two vectors. The dictionary infers the types,
@@ -307,7 +345,7 @@ Use `help(package = "recollections")` for the function reference.
 
 | Task | Functions |
 |:---|:---|
-| Inspect a collection | `size()`, `empty()`, `keys()`, `toList()` |
+| Inspect a collection | `length()`, `values()`, `size()`, `empty()`, `keys()`, `toList()` |
 | Read or change entries | `hasKey()`, `getValue()`, `setValue()`, `update()`, `delete()`, `clear()` |
 | Transform a dictionary | `map()`, `filter()` |
 | Work with queues | `push()`, `top()`, `pop()`, `topAndPop()` |

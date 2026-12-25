@@ -64,36 +64,15 @@ dictionary <- function(..., lst = NULL, keys = NULL, values = NULL,
   if (is.null(value)) {
     value <- if (!is.object(values) && typeof(values) %in% valueTypes) typeof(values) else "list"
   }
-  dictionary_create(dictionaryKeys(keys, key), dictionaryValues(values, value))
-}
-
-dictionaryAtomic <- function(x, type) {
-  if (!is.object(x)) {
-    if (typeof(x) == type) return(x)
-    if (type == "double" && is.integer(x)) return(as.double(x))
-    if (type == "integer" && is.double(x)) {
-      integers <- suppressWarnings(as.integer(x))
-      if (identical(as.double(integers), as.vector(x)))
-        return(integers)
-    }
-    if (is.logical(x) && all(is.na(x))) return(as.vector(x, type))
-  }
-  stop("Expected ", type, " dictionary data")
-}
-
-dictionaryKeys <- function(x, type) {
-  if (type == "character") return(collectionKeys(x))
-  x <- dictionaryAtomic(x, type)
-  if (anyNA(x)) stop("Invalid key")
-  x
+  dictionary_create(typedKeys(keys, key), dictionaryValues(values, value))
 }
 
 dictionaryValues <- function(x, type) {
   if (type == "list") return(as.list(x))
   if (is.list(x)) {
-    return(vapply(x, dictionaryAtomic, vector(type, 1L), type = type, USE.NAMES = FALSE))
+    return(vapply(x, typedAtomic, vector(type, 1L), type = type, USE.NAMES = FALSE))
   }
-  dictionaryAtomic(x, type)
+  typedAtomic(x, type)
 }
 
 #' @export
@@ -104,7 +83,7 @@ dictionaryValues <- function(x, type) {
 #' @export
 getValue.Dictionary <- function(container, key, default = NULL, ...) {
   if (...length()) stop("Unexpected arguments")
-  key <- dictionaryKeys(key, attr(container, "key_type"))
+  key <- typedKeys(key, attr(container, "key_type"))
   type <- attr(container, "value_type")
   if (type == "list") {
     result <- dictionary_get(container, key, list(default))
@@ -113,7 +92,7 @@ getValue.Dictionary <- function(container, key, default = NULL, ...) {
     return(result)
   }
   if (is.null(default)) default <- NA
-  dictionary_get(container, key, dictionaryAtomic(default, type))
+  dictionary_get(container, key, typedAtomic(default, type))
 }
 
 #' @export
@@ -169,17 +148,6 @@ length.Dictionary <- function(x) {
   dictionary_size(x)
 }
 
-# Avoid invoking arbitrary print methods on objects in list dictionaries.
-dictionaryPreview <- function(x) {
-  if (is.null(x)) return("NULL")
-  if (is.object(x) || !is.atomic(x) || length(x) != 1L)
-    return(paste0("<", class(x)[1L], ">"))
-  if (!is.character(x)) return(as.character(x))
-  if (is.na(x)) return("NA")
-  if (nchar(x) > 30L) x <- paste0(substr(x, 1L, 27L), "...")
-  encodeString(x, quote = '"')
-}
-
 #' @export
 print.Dictionary <- function(x, ...) {
   n <- length(x)
@@ -189,7 +157,7 @@ print.Dictionary <- function(x, ...) {
     k <- dictionary_keys(x, limit = limit)
     v <- dictionary_values(x, limit = limit)
     for (i in seq_along(k))
-      cat("  ", dictionaryPreview(k[[i]]), " -> ", dictionaryPreview(v[[i]]), "\n", sep = "")
+      cat("  ", collectionPreview(k[[i]]), " -> ", collectionPreview(v[[i]]), "\n", sep = "")
     if (n > limit) cat("  ... ", n - limit, " more\n", sep = "")
   }
   invisible(x)
@@ -209,18 +177,18 @@ toList.Dictionary <- function(container) {
 
 assignPairs <- function(container, keys, values) {
   if (length(keys) != length(values)) stop("keys and values must have equal lengths")
-  dictionary_assign(container, dictionaryKeys(keys, attr(container, "key_type")),
+  dictionary_assign(container, typedKeys(keys, attr(container, "key_type")),
                     dictionaryValues(values, attr(container, "value_type")))
 }
 
 #' @export
 hasKey.Dictionary <- function(container, key) {
-  dictionary_has(container, dictionaryKeys(key, attr(container, "key_type")))
+  dictionary_has(container, typedKeys(key, attr(container, "key_type")))
 }
 
 #' @export
 delete.Dictionary <- function(container, key) {
-  dictionary_delete(container, dictionaryKeys(key, attr(container, "key_type")))
+  dictionary_delete(container, typedKeys(key, attr(container, "key_type")))
   invisible(container)
 }
 

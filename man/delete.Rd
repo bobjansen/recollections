@@ -2,18 +2,19 @@
 % Please edit documentation in R/s3.R
 \name{delete}
 \alias{delete}
-\title{Delete dictionary entries by key}
+\title{Delete dictionary entries or set elements}
 \usage{
 delete(container, key)
 }
 \arguments{
-\item{container}{A dictionary.}
+\item{container}{A dictionary or set.}
 
 \item{key}{One key or a vector of keys. Absent and repeated keys are ignored.}
 }
 \value{
-The modified dictionary, invisibly. Remaining keys retain their order.
+The modified container, invisibly. Dictionary keys retain their order.
+  Set elements may change order after deletion.
 }
 \description{
-Delete dictionary entries by key
+Delete dictionary entries or set elements
 }

@@ -70,7 +70,7 @@ keys <- function(container) {
 
 #' Get the values in a container
 #'
-#' @param container A dictionary.
+#' @param container A dictionary or set.
 #' @return An unnamed snapshot in the same order as \code{keys(container)}.
 #'   Atomic dictionaries return a vector of their value type. List dictionaries
 #'   always return a list, even for zero or one entry.
@@ -191,8 +191,8 @@ toList <- function(container) {
   UseMethod('toList')
 }
 
-#' Check dictionary membership
-#' @param container A dictionary.
+#' Check dictionary or set membership
+#' @param container A dictionary or set.
 #' @param key One key or a vector of keys.
 #' @return A logical vector in request order. Stored \code{NULL} counts as present.
 #' @export
@@ -200,10 +200,11 @@ hasKey <- function(container, key) {
   UseMethod('hasKey')
 }
 
-#' Delete dictionary entries by key
-#' @param container A dictionary.
+#' Delete dictionary entries or set elements
+#' @param container A dictionary or set.
 #' @param key One key or a vector of keys. Absent and repeated keys are ignored.
-#' @return The modified dictionary, invisibly. Remaining keys retain their order.
+#' @return The modified container, invisibly. Dictionary keys retain their order.
+#'   Set elements may change order after deletion.
 #' @export
 delete <- function(container, key) {
   UseMethod('delete')

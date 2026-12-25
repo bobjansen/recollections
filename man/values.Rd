@@ -7,7 +7,7 @@
 values(container)
 }
 \arguments{
-\item{container}{A dictionary.}
+\item{container}{A dictionary or set.}
 }
 \value{
 An unnamed snapshot in the same order as \code{keys(container)}.
