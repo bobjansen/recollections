@@ -10,3 +10,4 @@ benchmarks_cache
 ^plans$
 ^benchmarks$
 ^\.github$
+^showcases$

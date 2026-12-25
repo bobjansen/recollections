@@ -64,6 +64,14 @@ terms with a skewed frequency distribution, separately from the streaming
 demo. These are local medians of 11 runs on Linux with R 4.5.2, excluding
 data generation. The advantage over `match()` narrows with more distinct terms.
 
+## Advent of Code in R
+
+How many stones will you have after 75 blinks? For the example in
+[2024 Day 11 — Plutonian Pebbles](showcases/advent-of-code/README.md),
+the answer is over 65 trillion. A typed Dictionary gives each distinct
+stone label a row number so the simulation fits in a handful of R vectors.
+Try both parts and compare four solutions on your own input.
+
 ## One trillion combinations, two lines of R
 
 [4Sum II](https://leetcode.com/problems/4sum-ii/) asks how many ways you
