@@ -52,6 +52,8 @@ Native pointers are valid only in the current R session.
 }
 \examples{
 prices <- dictionary(keys = c("tea", "coffee"), values = c(2, 3.5))
+length(prices)
+values(prices)
 prices[c("coffee", "cake", "tea")]
 ids <- dictionary(key = "integer", value = "character")
 ids[c(10, 20)] <- c("Alice", "Bob")

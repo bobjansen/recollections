@@ -73,10 +73,10 @@ dictionary_clear <- function(ptr) {
     invisible(.Call(`_recollections_dictionary_clear`, ptr))
 }
 
-dictionary_keys <- function(ptr, labels = FALSE) {
-    .Call(`_recollections_dictionary_keys`, ptr, labels)
+dictionary_keys <- function(ptr, labels = FALSE, limit = -1L) {
+    .Call(`_recollections_dictionary_keys`, ptr, labels, limit)
 }
 
-dictionary_values <- function(ptr) {
-    .Call(`_recollections_dictionary_values`, ptr)
+dictionary_values <- function(ptr, limit = -1L) {
+    .Call(`_recollections_dictionary_values`, ptr, limit)
 }

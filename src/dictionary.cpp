@@ -65,8 +65,8 @@ void dictionary_clear(SEXP ptr) {
 }
 
 // [[Rcpp::export(rng = false)]]
-SEXP dictionary_keys(SEXP ptr, bool labels = false) {
-  Rcpp::Shield<SEXP> keys(with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, true); }));
+SEXP dictionary_keys(SEXP ptr, bool labels = false, int limit = -1) {
+  Rcpp::Shield<SEXP> keys(with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, true, limit); }));
   if (!labels || TYPEOF(keys) == STRSXP) return keys;
   Rcpp::CharacterVector result(XLENGTH(keys));
   for (R_xlen_t i = 0; i < XLENGTH(keys); ++i) {
@@ -77,6 +77,6 @@ SEXP dictionary_keys(SEXP ptr, bool labels = false) {
 }
 
 // [[Rcpp::export(rng = false)]]
-SEXP dictionary_values(SEXP ptr) {
-  return with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, false); });
+SEXP dictionary_values(SEXP ptr, int limit = -1) {
+  return with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, false, limit); });
 }

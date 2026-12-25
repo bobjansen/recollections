@@ -211,6 +211,12 @@ getValue(prices, c(101, 999), default = 0)      # 3.5 0
 stock <- dictionary(key = "integer", value = "integer")
 stock[c(101, 203)] <- c(20L, 12L)
 stock[order]                                    # 12 20 12
+length(stock)                                   # 2
+values(stock)                                   # 20 12
+stock
+# Dictionary<integer, integer> [2]
+#   101 -> 20
+#   203 -> 12
 ```
 
 Keys can be character, integer or double. Values can be logical, integer,

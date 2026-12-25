@@ -61,9 +61,10 @@ public:
   explicit Dictionary(int type) : valueType(type) {}
   R_xlen_t size() const { return positions.size(); }
 
-  SEXP snapshot(SEXP ptr, bool getKeys) const {
-    return getKeys ? prefix(keys(ptr), keyType, size(), size()) :
-                     prefix(values(ptr), valueType, size(), size());
+  SEXP snapshot(SEXP ptr, bool getKeys, int limit) const {
+    const auto n = limit < 0 ? size() : std::min<R_xlen_t>(size(), limit);
+    return getKeys ? prefix(keys(ptr), keyType, n, n) :
+                     prefix(values(ptr), valueType, n, n);
   }
 
   void assign(SEXP ptr, SEXP input, SEXP items) {

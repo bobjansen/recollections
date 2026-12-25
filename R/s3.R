@@ -68,6 +68,20 @@ keys <- function(container) {
   UseMethod('keys')
 }
 
+#' Get the values in a container
+#'
+#' @param container A dictionary.
+#' @return An unnamed snapshot in the same order as \code{keys(container)}.
+#'   Atomic dictionaries return a vector of their value type. List dictionaries
+#'   always return a list, even for zero or one entry.
+#' @examples
+#' d <- dictionary(keys = c("tea", "coffee"), values = c(2, 3.5))
+#' values(d)
+#' @export
+values <- function(container) {
+  UseMethod("values")
+}
+
 #' Map the values in the container to new values suing \code{fun()}
 #' @param container The container to map.
 #' @param fun A function that returns a new value for each value in the

@@ -28,6 +28,8 @@
 #' @return A dictionary object.
 #' @examples
 #' prices <- dictionary(keys = c("tea", "coffee"), values = c(2, 3.5))
+#' length(prices)
+#' values(prices)
 #' prices[c("coffee", "cake", "tea")]
 #' ids <- dictionary(key = "integer", value = "character")
 #' ids[c(10, 20)] <- c("Alice", "Bob")
@@ -158,8 +160,39 @@ map.Dictionary <- function(container, fun) {
 }
 
 #' @export
+values.Dictionary <- function(container) {
+  dictionary_values(container)
+}
+
+#' @export
+length.Dictionary <- function(x) {
+  dictionary_size(x)
+}
+
+# Avoid invoking arbitrary print methods on objects in list dictionaries.
+dictionaryPreview <- function(x) {
+  if (is.null(x)) return("NULL")
+  if (is.object(x) || !is.atomic(x) || length(x) != 1L)
+    return(paste0("<", class(x)[1L], ">"))
+  if (!is.character(x)) return(as.character(x))
+  if (is.na(x)) return("NA")
+  if (nchar(x) > 30L) x <- paste0(substr(x, 1L, 27L), "...")
+  encodeString(x, quote = '"')
+}
+
+#' @export
 print.Dictionary <- function(x, ...) {
-  print("Dictionary container", ...)
+  n <- length(x)
+  cat(sprintf("Dictionary<%s, %s> [%s]\n", attr(x, "key_type"), attr(x, "value_type"), n))
+  if (n) {
+    limit <- 5L
+    k <- dictionary_keys(x, limit = limit)
+    v <- dictionary_values(x, limit = limit)
+    for (i in seq_along(k))
+      cat("  ", dictionaryPreview(k[[i]]), " -> ", dictionaryPreview(v[[i]]), "\n", sep = "")
+    if (n > limit) cat("  ... ", n - limit, " more\n", sep = "")
+  }
+  invisible(x)
 }
 
 #' @export

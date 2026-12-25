@@ -3,7 +3,7 @@ dict <- recollections::dictionary()
 
 expect_equal(
   capture.output(print(dict)),
-  "[1] \"Dictionary container\""
+  "Dictionary<character, list> [0]"
 )
 
 # Check the empty method on dictionary ---
@@ -116,3 +116,33 @@ expect_error(map(selected, function(x) stop("callback failed")), pattern = "call
 expired <- unserialize(serialize(selected, NULL))
 expect_error(expired["b"], pattern = "Invalid or expired dictionary pointer")
 expect_error(size(structure(counter(), class = "Dictionary")), pattern = "Invalid or expired")
+
+# Snapshots follow insertion order and stay independent of later writes.
+d <- dictionary(keys = c(3L, 1L, 3L), values = c(1, 2, 4))
+expect_identical(length(d), size(d))
+expect_identical(values(d), c(4, 2))
+expect_identical(capture.output(print(d)),
+                 c("Dictionary<integer, double> [2]", "  3 -> 4", "  1 -> 2"))
+saved <- values(d)
+d[1] <- 9
+delete(d, 3)
+expect_identical(saved, c(4, 2))
+expect_identical(values(d), 9)
+clear(d)
+expect_identical(length(d), 0L)
+expect_identical(values(d), double())
+
+d <- dictionary(a = NULL)
+expect_identical(values(d), list(NULL))
+d["table"] <- data.frame(id = 1:10)
+d["text"] <- strrep("x", 100)
+preview <- capture.output(result <- withVisible(print(d)))
+expect_identical(result$value, d)
+expect_false(result$visible)
+expect_identical(preview[2:3], c('  "a" -> NULL', '  "table" -> <data.frame>'))
+expect_true(nchar(preview[4]) < 60L)
+d <- dictionary(keys = 1:1000, values = 1:1000)
+preview <- capture.output(print(d))
+expect_identical(length(preview), 7L)
+expect_identical(preview[7], "  ... 995 more")
+expect_identical(values(d), 1:1000)
