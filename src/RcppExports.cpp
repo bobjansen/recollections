@@ -111,6 +111,17 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// counter_most_common
+Rcpp::IntegerVector counter_most_common(SEXP ptr, int k);
+RcppExport SEXP _recollections_counter_most_common(SEXP ptrSEXP, SEXP kSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_most_common(ptr, k));
+    return rcpp_result_gen;
+END_RCPP
+}
 // dictionary_create
 SEXP dictionary_create(Rcpp::CharacterVector keys, Rcpp::List values);
 RcppExport SEXP _recollections_dictionary_create(SEXP keysSEXP, SEXP valuesSEXP) {
@@ -233,6 +244,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_recollections_counter_keys", (DL_FUNC) &_recollections_counter_keys, 1},
     {"_recollections_counter_list", (DL_FUNC) &_recollections_counter_list, 1},
     {"_recollections_counter_total", (DL_FUNC) &_recollections_counter_total, 1},
+    {"_recollections_counter_most_common", (DL_FUNC) &_recollections_counter_most_common, 2},
     {"_recollections_dictionary_create", (DL_FUNC) &_recollections_dictionary_create, 2},
     {"_recollections_dictionary_insert", (DL_FUNC) &_recollections_dictionary_insert, 3},
     {"_recollections_dictionary_assign", (DL_FUNC) &_recollections_dictionary_assign, 3},

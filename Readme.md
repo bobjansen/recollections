@@ -3,7 +3,79 @@
 R collections for data that arrives in batches. Keep running counts, look up
 many keys at once, or keep the highest-priority items as they arrive.
 
-## What did we sell today?
+## What are people searching for during an outage?
+
+Halfway through a million help-centre searches, checkout breaks. How soon
+does "checkout" appear in the day's top three?
+
+```r
+demo(top_words, package = "recollections", echo = FALSE, ask = FALSE)
+```
+
+The [demo](demo/top_words.R) simulates 100 batches of 10,000 searches.
+Each row shows the cumulative ranking at that point.
+
+| Searches so far | 1st | 2nd | 3rd |
+|---:|---|---|---|
+| 500,000 | login · 49,741 | refund · 30,163 | shipping · 20,096 |
+| 750,000 | login · 49,741 | refund · 40,173 | **checkout · 25,105** |
+| 1,000,000 | refund · 50,255 | **checkout · 49,898** | login · 49,741 |
+
+### The challenge in two lines of R
+
+[LeetCode 692, Top K Frequent Words](https://leetcode.com/problems/top-k-frequent-words/)
+adds a wrinkle. When two words have the same count, the alphabetically earlier
+word wins, even if it appeared later.
+
+```r
+library(recollections)
+topKFrequent <- function(words, k) names(mostCommon(counter(words), k))
+
+topKFrequent(c("refund", "login", "crash", "login"), 2)
+# [1] "login" "crash"
+```
+
+For a live feed, keep the counter and add each batch as it arrives. You
+can discard the original searches and still ask for a different number of
+results later.
+
+```r
+searches <- counter(c("refund", "login", "crash", "login"))
+update(searches, c("checkout", "checkout", "checkout", "refund"))
+mostCommon(searches, 3)
+# checkout    login   refund
+#        3        2        2
+```
+
+The counter keeps one count per distinct term. To rank them, `mostCommon()`
+scans the counts once and keeps only the best *k* candidates in a heap.
+Ties use UTF-8 byte order, which gives alphabetical order for lowercase English.
+
+### Time to count and rank one million searches
+
+| Distinct terms | Base R table + order | Base R match + tabulate + order | recollections |
+|---:|---:|---:|---:|
+| 1,000 | 37.4 ms | 21.5 ms | **6.9 ms** |
+| 80,881 | 405.6 ms | 45.2 ms | **39.7 ms** |
+
+The [benchmark](benchmarks/top_words.R) checks that all three methods return
+identical top-ten names and counts. It times a single vector of simulated
+terms with a skewed frequency distribution, separately from the streaming
+demo. These are local medians of 11 runs on Linux with R 4.5.2, excluding
+data generation. The advantage over `match()` narrows with more distinct terms.
+
+## Install from a checkout
+
+With R 4.1 or later, a C++17 compiler and the `pak` package, run
+`pak::local_install()` from the repository root. The counter and dictionary
+use the bundled [ankerl headers](https://github.com/martinus/unordered_dense/tree/v5.5.0).
+
+## More examples
+
+<details>
+<summary>Track café sales and revenue with a counter and a dictionary</summary>
+
+### What did we sell today?
 
 Each order is a drink name. Start a tally in the morning and add the afternoon
 orders to the same counter.
@@ -50,7 +122,7 @@ demo(cafe, package = "recollections", echo = FALSE, ask = FALSE)
 **Updates happen in place.** If you write `backup <- sold`, both names refer to
 the same counter. Use `toList(sold)` to take a snapshot of the counts.
 
-## What about a million orders?
+### What about a million orders?
 
 On one Linux machine with R 4.5.2, counting 100 batches of 10,000 orders
 across 100 menu items took **6.1 ms** with `counter()`, **13.4 ms** with
@@ -60,13 +132,7 @@ These are medians of 21 runs with input generation excluded. All three
 returned identical counts in menu order. The [benchmark](benchmarks/orders.R)
 uses a fixed menu. A counter also accepts new items as they appear.
 
-## Install from a checkout
-
-With R 4.1 or later, a C++17 compiler and the `pak` package, run
-`pak::local_install()` from the repository root. The counter and dictionary
-use the bundled [ankerl headers](https://github.com/martinus/unordered_dense/tree/v5.5.0).
-
-## More examples
+</details>
 
 ### Dictionary
 

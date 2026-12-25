@@ -103,3 +103,21 @@ sum.Counter <- function(..., na.rm = FALSE) {
   })
   do.call(base::sum, c(unname(values), list(na.rm = na.rm)))
 }
+
+#' Get the highest counts
+#'
+#' Returns up to \code{k} entries from a \code{\link{counter}} without
+#' changing it. Ties are resolved by ascending UTF-8 byte order, independent
+#' of locale. Ranking uses a heap of at most \code{k} entries.
+#' @param x A Counter.
+#' @param k Maximum number of entries to return, a non-negative integer.
+#' @return A named integer vector in descending order of count.
+#' @examples
+#' words <- counter(c("pear", "apple", "pear", "plum"))
+#' mostCommon(words, 2)
+#' update(words, c("plum", "plum"))
+#' mostCommon(words, 2)
+#' @export
+mostCommon <- function(x, k = 10L) {
+  counter_most_common(x, scalarInteger(k, 0L))
+}

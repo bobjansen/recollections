@@ -41,6 +41,10 @@ counter_total <- function(ptr) {
     .Call(`_recollections_counter_total`, ptr)
 }
 
+counter_most_common <- function(ptr, k) {
+    .Call(`_recollections_counter_most_common`, ptr, k)
+}
+
 dictionary_create <- function(keys, values) {
     .Call(`_recollections_dictionary_create`, keys, values)
 }

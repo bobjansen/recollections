@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <string_view>
 #include <Rcpp.h>
 #include "counter.h"
 
@@ -65,4 +67,45 @@ Rcpp::List counter_list(SEXP ptr) {
 // [[Rcpp::export(rng = false)]]
 double counter_total(SEXP ptr) {
   return checked_counter(ptr).total();
+}
+
+// [[Rcpp::export(rng = false)]]
+Rcpp::IntegerVector counter_most_common(SEXP ptr, int k) {
+  const auto& counter = checked_counter(ptr);
+  if (k < 0) Rcpp::stop("k must be non-negative");
+  const auto limit = std::min(counter.size(), static_cast<std::size_t>(k));
+  struct Entry {
+    std::string_view key;
+    int count;
+  };
+  auto better = [](const Entry& a, const Entry& b) {
+    return a.count == b.count ? a.key < b.key : a.count > b.count;
+  };
+
+  // Keep the weakest finalist at the root, including the tie-break on key.
+  std::vector<Entry> best;
+  best.reserve(limit);
+  if (limit) {
+    counter.forEach([&](const std::string& key, int count) {
+      Entry candidate{key, count};
+      if (best.size() == limit) {
+        if (!better(candidate, best.front())) return;
+        std::pop_heap(best.begin(), best.end(), better);
+        best.pop_back();
+      }
+      best.push_back(candidate);
+      std::push_heap(best.begin(), best.end(), better);
+    });
+    std::sort_heap(best.begin(), best.end(), better);
+  }
+
+  Rcpp::IntegerVector result(limit);
+  Rcpp::CharacterVector names(limit);
+  for (std::size_t i = 0; i < limit; ++i) {
+    const auto key = best[i].key;
+    SET_STRING_ELT(names, i, Rf_mkCharLenCE(key.data(), key.size(), CE_UTF8));
+    result[i] = best[i].count;
+  }
+  result.attr("names") = names;
+  return result;
 }

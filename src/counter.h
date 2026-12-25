@@ -90,6 +90,11 @@ public:
     return result;
   }
 
+  template <typename Visitor>
+  void forEach(Visitor visit) const {
+    for (const auto& kv : positions) visit(kv.first, counts[kv.second]);
+  }
+
   double total() const {
     double sum = 0;
     for (int count : counts) sum += count;

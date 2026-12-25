@@ -62,6 +62,11 @@ public:
     return result;
   }
 
+  template <typename Visitor>
+  void forEach(Visitor visit) const {
+    for (const auto& kv : counts.map) visit(kv.first, counts.get(kv.second));
+  }
+
   double total() const {
     double sum = 0;
 #if INDEXED
