@@ -1,0 +1,11 @@
+backend,user_seconds,compiler_peak_kib
+production,1.58,242944
+std,1.33,243164
+boost,1.72,300332
+ankerl,1.66,284388
+tessil,2.06,271316
+tessil,1.46,271572
+ankerl,1.57,284360
+boost,1.84,300716
+std,1.42,243388
+production,1.55,243320
