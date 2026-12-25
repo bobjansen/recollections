@@ -1,5 +1,5 @@
-# Run from the repository root.
-source("showcases/advent-of-code/2024/day11.R")
+# Check the installed solver from any working directory.
+source(recollections::showcase("aoc/2024/day11", run = FALSE), local = TRUE)
 
 # Small independent oracle using decimal strings and one entry per physical stone.
 expand_one <- function(stone) {

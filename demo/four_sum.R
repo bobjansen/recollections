@@ -1,10 +1,9 @@
 library(recollections)
 
-# LeetCode 454. Count index tuples satisfying a + b = -(c + d).
-fourSumCount <- function(a, b, c, d) {
-  pairs <- counter(outer(a, b, "+"))
-  sum(pairs[-outer(c, d, "+")])
-}
+fourSumCount <- local({
+  source(showcase("leetcode/four_sum", run = FALSE), local = TRUE)
+  fourSumCount
+})
 
 # Four ways to make 3, two ways to make -3.
 stopifnot(fourSumCount(c(1L, 1L), c(2L, 2L), c(-3L, 0L), c(0L, 0L)) == 8)

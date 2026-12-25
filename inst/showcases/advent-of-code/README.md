@@ -7,15 +7,26 @@ after 75 blinks starting from the two stones in the public example.
 
 [Five solvers](2024/day11.R) · [Correctness checks](2024/check-day11.R)
 
-Run from the repository root with this checkout of recollections installed.
+Run the installed sample from any working directory. To try your own
+starting stones, load the functions into a separate environment.
+
+```r
+library(recollections)
+showcase("aoc/2024/day11")
+solver <- new.env()
+source(showcase("aoc/2024/day11", run = FALSE), local = solver)
+solver$day11(c(125, 17), 25L)
+```
+
+From a repository checkout with recollections installed, run the scripts below.
 The default run uses the public example. Pass a path to your own whitespace-
 separated input to solve both parts. The checks also need data.table, and
 the benchmarks need data.table and microbenchmark.
 
 ```sh
-Rscript --vanilla showcases/advent-of-code/2024/day11.R
-Rscript --vanilla showcases/advent-of-code/2024/day11.R path/to/input.txt --bench
-Rscript --vanilla showcases/advent-of-code/2024/check-day11.R
+Rscript --vanilla inst/showcases/advent-of-code/2024/day11.R
+Rscript --vanilla inst/showcases/advent-of-code/2024/day11.R path/to/input.txt --bench
+Rscript --vanilla inst/showcases/advent-of-code/2024/check-day11.R
 ```
 
 ### Count descendants of each label
@@ -57,7 +68,8 @@ labelled 11 split, each child contributes 1,000 to the count for label 1.
 Both contributions are added in a single batch.
 
 ```r
-source("showcases/advent-of-code/2024/day11.R")
+library(recollections)
+source(showcase("aoc/2024/day11", run = FALSE))
 state <- counter(c(125, 17), count = "double")
 for (i in seq_len(75)) {
   edge <- blink(keys(state))
@@ -96,7 +108,8 @@ and package loading are excluded. The benchmark checks identical totals.
 Reproduce both workloads from R at the repository root.
 
 ```r
-source("showcases/advent-of-code/2024/day11.R")
+library(recollections)
+source(showcase("aoc/2024/day11", run = FALSE))
 benchmark_day11(c(125, 17))
 benchmark_day11(c(0, 7, 42, 123, 1234, 12345, 123456, 1234567))
 ```

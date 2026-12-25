@@ -1,7 +1,6 @@
 # Advent of Code 2024, Day 11 — Plutonian Pebbles
 # https://adventofcode.com/2024/day/11
 # Source this file for the solvers or run it with Rscript [input.txt] [--bench].
-library(recollections)
 
 check_inputs <- function(stones, blinks) {
   if (!is.numeric(stones) || !length(stones) || any(!is.finite(stones)) ||
@@ -50,7 +49,7 @@ descendants <- function(start, n, left, right, split, blinks) {
 day11 <- function(stones, blinks = 75L) {
   check_inputs(stones, blinks)
   layer <- unique(as.double(stones))
-  id <- dictionary(keys = layer, values = seq_along(layer))
+  id <- recollections::dictionary(keys = layer, values = seq_along(layer))
   left <- right <- numeric()
   split <- logical()
   for (i in seq_len(blinks)) {
@@ -60,7 +59,7 @@ day11 <- function(stones, blinks = 75L) {
     split <- c(split, edge$split)
 
     candidates <- unique(c(edge$left, edge$right))
-    layer <- candidates[!hasKey(id, candidates)]
+    layer <- candidates[!recollections::hasKey(id, candidates)]
     if (!length(layer)) break
     id[layer] <- length(id) + seq_along(layer)
   }
@@ -91,11 +90,11 @@ day11_match <- function(stones, blinks = 75L) {
 # Alternatively, propagate multiplicities forward and regroup after each blink.
 day11_counter <- function(stones, blinks = 75L, count = "double") {
   check_inputs(stones, blinks)
-  state <- counter(as.double(stones), count = count)
+  state <- recollections::counter(as.double(stones), count = count)
   for (i in seq_len(blinks)) {
-    edge <- blink(keys(state))
-    n <- values(state)
-    state <- counter(c(edge$left, edge$right), count = count,
+    edge <- blink(recollections::keys(state))
+    n <- recollections::values(state)
+    state <- recollections::counter(c(edge$left, edge$right), count = count,
                      weights = c(n, n[edge$split]))
   }
   if (count == "double") exact_total(sum(state)) else sum(state)
@@ -145,6 +144,11 @@ benchmark_day11 <- function(stones, times = 11L) {
     )
     print(summary(runs, unit = "ms")[c("expr", "median")], row.names = FALSE)
   }
+}
+
+run_showcase <- function() {
+  stones <- c(125, 17)
+  c(blinks25 = day11(stones, 25L), blinks75 = day11_counter(stones, 75L))
 }
 
 if (sys.nframe() == 0L) {

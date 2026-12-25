@@ -1,0 +1,5 @@
+id,title,functions,file
+aoc/2024/day11,Plutonian Pebbles,"dictionary, hasKey, counter, keys, values",advent-of-code/2024/day11.R
+leetcode/four_sum,4Sum II,"counter, outer",leetcode/four_sum.R
+leetcode/top_k_frequent,Top K Frequent Words,"counter, mostCommon",leetcode/top_k_frequent.R
+sets/visitors,New and returning visitors,"set, hasKey, update, values",sets/visitors.R

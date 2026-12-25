@@ -3,6 +3,21 @@
 R collections for data that arrives in batches. Keep running counts, look up
 many keys at once, or keep the highest-priority items as they arrive.
 
+## Explore the installed examples
+
+```r
+library(recollections)
+catalog <- showcase()
+catalog[c("id", "title", "functions")]
+showcase("aoc/2024/day11")
+readLines(showcase("leetcode/top_k_frequent", run = FALSE))
+```
+
+The [catalog](inst/showcases/index.csv) ships with the package. Filter its
+`functions` column to find examples of a particular operation. Each ID runs a
+small example in a private environment and returns its result. Use
+`run = FALSE` to get the installed source path for inspection or reuse.
+
 ## What are people searching for during an outage?
 
 Halfway through a million help-centre searches, checkout breaks. How soon
@@ -102,7 +117,7 @@ if (requireNamespace("bit64", quietly = TRUE)) {
 ## Advent of Code in R
 
 How many stones will you have after 75 blinks? For the example in
-[2024 Day 11 — Plutonian Pebbles](showcases/advent-of-code/README.md),
+[2024 Day 11 — Plutonian Pebbles](inst/showcases/advent-of-code/README.md),
 the answer is over 65 trillion. A typed Dictionary gives each distinct
 stone label a row number so the simulation fits in a handful of R vectors.
 A weighted Counter can also track the population directly. Try both parts
