@@ -1,0 +1,115 @@
+--- a/R/counter.R
++++ b/R/counter.R
+@@ -133,9 +133,10 @@
+ #' @export
+ getValue.Counter <- function(container, key, ...) {
+   if (...length()) stop("Unexpected arguments")
+-  if (identical(attr(container, "key_type"), "character")) key <- collectionKeys(key)
+-  if (identical(attr(container, "key_type"), "integer64")) key <- wholeInteger64(key)
+-  counter_get(container, key)
++  type <- attr(container, "key_type")
++  if (type == "character") key <- collectionKeys(key)
++  if (type == "integer64") key <- wholeInteger64(key)
++  .Call(`_recollections_counter_get`, container, key)
+ }
+
+ #' @export
+--- a/R/deque.R
++++ b/R/deque.R
+@@ -65,32 +65,36 @@
+ #' @rdname deque
+ #' @export
+ pushLeft <- function(q, items) {
+-  deque_push(q, dequeItems(items, attr(q, "value_type")), TRUE)
++  type <- attr(q, "value_type")
++  if (is.object(items) || typeof(items) != type) items <- dequeItems(items, type)
++  .Call(`_recollections_deque_push`, q, items, TRUE)
+   invisible(q)
+ }
+
+ #' @rdname deque
+ #' @export
+ pushRight <- function(q, items) {
+-  deque_push(q, dequeItems(items, attr(q, "value_type")), FALSE)
++  type <- attr(q, "value_type")
++  if (is.object(items) || typeof(items) != type) items <- dequeItems(items, type)
++  .Call(`_recollections_deque_push`, q, items, FALSE)
+   invisible(q)
+ }
+
+ #' @rdname deque
+ #' @export
+-popLeft <- function(q, n = 1L) deque_read(q, n, FALSE, TRUE)
++popLeft <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, FALSE, TRUE)
+
+ #' @rdname deque
+ #' @export
+-popRight <- function(q, n = 1L) deque_read(q, n, TRUE, TRUE)
++popRight <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, TRUE, TRUE)
+
+ #' @rdname deque
+ #' @export
+-peekLeft <- function(q, n = 1L) deque_read(q, n, FALSE, FALSE)
++peekLeft <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, FALSE, FALSE)
+
+ #' @rdname deque
+ #' @export
+-peekRight <- function(q, n = 1L) deque_read(q, n, TRUE, FALSE)
++peekRight <- function(q, n = 1L) .Call(`_recollections_deque_read`, q, n, TRUE, FALSE)
+
+ #' @export
+ size.Deque <- function(container) deque_size(container)
+--- a/R/dictionary.R
++++ b/R/dictionary.R
+@@ -83,7 +83,9 @@
+ #' @export
+ getValue.Dictionary <- function(container, key, default = NULL, ...) {
+   if (...length()) stop("Unexpected arguments")
+-  key <- typedKeys(key, attr(container, "key_type"))
++  key_type <- attr(container, "key_type")
++  if (key_type == "character" || is.object(key) || typeof(key) != key_type || anyNA(key))
++    key <- typedKeys(key, key_type)
+   type <- attr(container, "value_type")
+   if (type == "list") {
+     result <- dictionary_get(container, key, list(default))
+@@ -91,8 +93,11 @@
+     if (length(result) == 1L) return(result[[1L]])
+     return(result)
+   }
+-  if (is.null(default)) default <- NA
+-  dictionary_get(container, key, typedAtomic(default, type))
++  if (is.null(default)) {
++    default <- switch(type, integer = NA_integer_, double = NA_real_,
++                      logical = NA, character = NA_character_)
++  } else default <- typedAtomic(default, type)
++  .Call(`_recollections_dictionary_get`, container, key, default)
+ }
+
+ #' @export
+--- a/R/set.R
++++ b/R/set.R
+@@ -58,7 +58,10 @@
+
+ #' @export
+ hasKey.Set <- function(container, key) {
+-  set_has(container, setItems(key, attr(container, "key_type")))
++  type <- attr(container, "key_type")
++  if (type == "character" || is.object(key) || typeof(key) != type || anyNA(key))
++    key <- setItems(key, type)
++  .Call(`_recollections_set_has`, container, key)
+ }
+
+ #' @export
+--- a/R/recollections.R
++++ b/R/recollections.R
+@@ -31,6 +31,10 @@
+     if (typeof(x) == type) return(x)
+     if (type == "double" && is.integer(x)) return(as.double(x))
+     if (type == "integer" && is.double(x)) {
++      # Ordinary R literals like 42 are doubles. Avoid setting up a warning
++      # handler when the scalar can be converted exactly.
++      if (length(x) == 1L && is.finite(x) && abs(x) <= .Machine$integer.max &&
++          x == trunc(x)) return(as.integer(x))
+       integers <- suppressWarnings(as.integer(x))
+       if (identical(as.double(integers), as.vector(x)))
+         return(integers)
