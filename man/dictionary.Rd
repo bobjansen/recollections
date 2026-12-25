@@ -4,24 +4,56 @@
 \alias{dictionary}
 \title{Dictionary object}
 \usage{
-dictionary(..., lst = NULL, keys = NULL, values = NULL)
+dictionary(
+  ...,
+  lst = NULL,
+  keys = NULL,
+  values = NULL,
+  key = NULL,
+  value = NULL
+)
 }
 \arguments{
-\item{...}{Argument value pairs to put in the dictionary.}
+\item{...}{Named entries. Use \code{lst} for names matching formal arguments.}
 
-\item{lst}{A list to put into the dictionary.}
+\item{lst}{A named list of entries.}
 
-\item{keys}{Keys to put into a dictionary. Needs to have the same length as
-\code{values}.}
+\item{keys}{A vector of keys paired with \code{values}.}
 
-\item{values}{Values to put into a dictionary. Needs to have the same length
-as \code{keys}.}
+\item{values}{A vector or list of the same length as \code{keys}.}
+
+\item{key}{Key type, one of "character", "integer", "double".}
+
+\item{value}{Value type, one of "logical", "integer", "double",
+"character", "list".}
 }
 \value{
 A dictionary object.
 }
 \description{
-A mutable dictionary backed by \code{ankerl::unordered_dense}.
-Assignments update all references to the dictionary. Duplicate keys keep
-the last value. Save \code{toList(x)} for storage across R sessions.
+A mutable dictionary backed by \code{ankerl::unordered_dense}. Duplicate
+keys keep the last value and their original position. Keys cannot be missing.
+Double keys use exact equality. Assignments update all references.
+}
+\details{
+Plain vectors supplied as \code{keys} and \code{values} infer their types.
+Typed lookups return an atomic vector in query order, using a typed NA
+for absent keys unless a scalar default is supplied to \code{getValue()}.
+Integer storage accepts whole doubles in range. Double storage accepts
+integers. Other incompatible inputs are rejected before assignment.
+
+Empty dictionaries and named entries default to character keys and list
+values. In list mode one lookup returns the object itself, multiple lookups
+return a list and absent keys default to NULL. Use \code{value = "list"}
+to retain this behavior with atomic input vectors. \code{filter()} preserves
+both types. \code{map()} keeps the key type and stores arbitrary results
+in a list. \code{toList()} produces a snapshot with character names.
+Native pointers are valid only in the current R session.
+}
+\examples{
+prices <- dictionary(keys = c("tea", "coffee"), values = c(2, 3.5))
+prices[c("coffee", "cake", "tea")]
+ids <- dictionary(key = "integer", value = "character")
+ids[c(10, 20)] <- c("Alice", "Bob")
+getValue(ids, c(20, 30), default = "unknown")
 }

@@ -11,7 +11,7 @@ setValue(container, key, value)
 
 \item{key}{A key, or a vector of keys for a dictionary.}
 
-\item{value}{A single key stores the entire object. For multiple dictionary
+\item{value}{In a list dictionary one key stores the entire object. For typed or multiple
 keys, supply an equally long vector or list. Values are paired by position
 without recycling. Later occurrences of a key overwrite earlier ones.}
 }

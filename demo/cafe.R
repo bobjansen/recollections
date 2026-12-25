@@ -1,13 +1,13 @@
 library(recollections)
 
 menu <- c("coffee", "tea", "cocoa", "juice")
-prices <- dictionary()
+prices <- dictionary(value = "double")
 prices[menu] <- c(3, 2, 4, 3.50)
 
 sold <- counter()
 report <- function() {
   units <- sold[menu]
-  revenue <- units * unlist(prices[menu], use.names = FALSE)
+  revenue <- units * prices[menu]
   print(data.frame(drink = menu, units, revenue), row.names = FALSE)
   cat(sprintf("Total: $%.2f\n", sum(revenue)))
 }

@@ -1,95 +1,82 @@
 #include "dictionary.h"
+#include "numeric_label.h"
 
-using DictionaryPtr = Rcpp::XPtr<Dictionary>;
+using Dictionaries = std::variant<Dictionary<std::string_view>, Dictionary<int>, Dictionary<double>>;
+using DictionaryPtr = Rcpp::XPtr<Dictionaries>;
 
 static SEXP dictionary_tag() {
-  static SEXP tag = Rf_install("recollections.Dictionary");
+  static SEXP tag = Rf_install("recollections.TypedDictionary");
   return tag;
 }
 
-static Dictionary& checked_dictionary(SEXP ptr) {
+template<class F>
+static auto with_dictionary(SEXP ptr, F action) {
   if (TYPEOF(ptr) != EXTPTRSXP || R_ExternalPtrTag(ptr) != dictionary_tag() ||
       !R_ExternalPtrAddr(ptr))
     Rcpp::stop("Invalid or expired dictionary pointer");
-  return *DictionaryPtr(ptr);
+  return std::visit(action, *DictionaryPtr(ptr));
 }
 
 // [[Rcpp::export(rng = false)]]
-SEXP dictionary_create(Rcpp::CharacterVector keys, Rcpp::List values) {
-  DictionaryPtr ptr(new Dictionary(), true, dictionary_tag());
+SEXP dictionary_create(SEXP keys, SEXP values) {
+  const int type = TYPEOF(values);
+  if (type != LGLSXP && type != INTSXP && type != REALSXP && type != STRSXP && type != VECSXP)
+    Rcpp::stop("Unsupported dictionary value type");
+  DictionaryPtr ptr(new Dictionaries(std::in_place_index<0>, type), true, dictionary_tag());
+  if (TYPEOF(keys) == INTSXP) ptr->emplace<1>(type);
+  if (TYPEOF(keys) == REALSXP) ptr->emplace<2>(type);
   ptr.attr("class") = "Dictionary";
-  ptr->assign(ptr, keys, values);
+  ptr.attr("key_type") = Rf_type2char(TYPEOF(keys));
+  ptr.attr("value_type") = Rf_type2char(type);
+  R_SetExternalPtrProtected(ptr, Rcpp::List(2));
+  std::visit([&](auto& d) { d.assign(ptr, keys, values); }, *ptr);
   return ptr;
 }
 
 // [[Rcpp::export(rng = false)]]
-void dictionary_insert(SEXP ptr, Rcpp::CharacterVector key, SEXP value) {
-  if (key.size() != 1) Rcpp::stop("Expected one key");
-  checked_dictionary(ptr).insert(ptr, STRING_ELT(key, 0), value);
+void dictionary_assign(SEXP ptr, SEXP keys, SEXP values) {
+  with_dictionary(ptr, [&](auto& d) { d.assign(ptr, keys, values); });
 }
 
 // [[Rcpp::export(rng = false)]]
-void dictionary_assign(SEXP ptr, Rcpp::CharacterVector keys, Rcpp::List values) {
-  checked_dictionary(ptr).assign(ptr, keys, values);
+SEXP dictionary_has(SEXP ptr, SEXP keys) {
+  return with_dictionary(ptr, [&](const auto& d) { return d.lookup(ptr, keys, R_NilValue, true); });
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::LogicalVector dictionary_has(SEXP ptr, Rcpp::CharacterVector keys) {
-  const auto& dict = checked_dictionary(ptr);
-  Rcpp::LogicalVector found(keys.size());
-  for (R_xlen_t i = 0; i < keys.size(); ++i) {
-    found[i] = dict.contains(STRING_ELT(keys, i));
-  }
-  return found;
+void dictionary_delete(SEXP ptr, SEXP keys) {
+  with_dictionary(ptr, [&](auto& d) { d.erase(ptr, keys); });
 }
 
 // [[Rcpp::export(rng = false)]]
-void dictionary_delete(SEXP ptr, Rcpp::CharacterVector keys) {
-  checked_dictionary(ptr).erase(ptr, keys);
-}
-
-// [[Rcpp::export(rng = false)]]
-SEXP dictionary_get(SEXP ptr, Rcpp::CharacterVector keys, SEXP fallback) {
-  const auto& dict = checked_dictionary(ptr);
-  SEXP values = R_ExternalPtrProtected(ptr);
-  const auto n = keys.size();
-  if (!n) return R_NilValue;
-  if (n == 1) return dict.lookup(values, STRING_ELT(keys, 0), fallback);
-  Rcpp::List result(n);
-  for (R_xlen_t i = 0; i < n; ++i) {
-    SET_VECTOR_ELT(result, i, dict.lookup(values, STRING_ELT(keys, i), fallback));
-  }
-  return result;
+SEXP dictionary_get(SEXP ptr, SEXP keys, SEXP fallback) {
+  return with_dictionary(ptr, [&](const auto& d) { return d.lookup(ptr, keys, fallback, false); });
 }
 
 // [[Rcpp::export(rng = false)]]
 SEXP dictionary_size(SEXP ptr) {
-  const auto n = checked_dictionary(ptr).size();
+  const auto n = with_dictionary(ptr, [](const auto& d) { return d.size(); });
   return n <= INT_MAX ? Rf_ScalarInteger(static_cast<int>(n)) : Rf_ScalarReal(n);
 }
 
 // [[Rcpp::export(rng = false)]]
 void dictionary_clear(SEXP ptr) {
-  checked_dictionary(ptr).clear(ptr);
+  with_dictionary(ptr, [&](auto& d) { d.clear(ptr); });
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::CharacterVector dictionary_keys(SEXP ptr) {
-  const auto n = checked_dictionary(ptr).size();
-  Rcpp::CharacterVector result(n);
-  if (n) {
-    SEXP names = Rf_getAttrib(R_ExternalPtrProtected(ptr), R_NamesSymbol);
-    for (R_xlen_t i = 0; i < n; ++i) SET_STRING_ELT(result, i, STRING_ELT(names, i));
+SEXP dictionary_keys(SEXP ptr, bool labels = false) {
+  Rcpp::Shield<SEXP> keys(with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, true); }));
+  if (!labels || TYPEOF(keys) == STRSXP) return keys;
+  Rcpp::CharacterVector result(XLENGTH(keys));
+  for (R_xlen_t i = 0; i < XLENGTH(keys); ++i) {
+    SET_STRING_ELT(result, i, TYPEOF(keys) == INTSXP ?
+      label(INTEGER_ELT(keys, i)) : label(REAL_ELT(keys, i)));
   }
   return result;
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::List dictionary_list(SEXP ptr) {
-  const auto n = checked_dictionary(ptr).size();
-  Rcpp::List result(n);
-  SEXP values = R_ExternalPtrProtected(ptr);
-  for (R_xlen_t i = 0; i < n; ++i) SET_VECTOR_ELT(result, i, VECTOR_ELT(values, i));
-  if (n) result.attr("names") = dictionary_keys(ptr);
-  return result;
+SEXP dictionary_values(SEXP ptr) {
+  return with_dictionary(ptr, [&](const auto& d) { return d.snapshot(ptr, false); });
 }

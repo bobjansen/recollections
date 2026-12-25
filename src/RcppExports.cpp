@@ -124,66 +124,55 @@ BEGIN_RCPP
 END_RCPP
 }
 // dictionary_create
-SEXP dictionary_create(Rcpp::CharacterVector keys, Rcpp::List values);
+SEXP dictionary_create(SEXP keys, SEXP values);
 RcppExport SEXP _recollections_dictionary_create(SEXP keysSEXP, SEXP valuesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type values(valuesSEXP);
     rcpp_result_gen = Rcpp::wrap(dictionary_create(keys, values));
     return rcpp_result_gen;
 END_RCPP
 }
-// dictionary_insert
-void dictionary_insert(SEXP ptr, Rcpp::CharacterVector key, SEXP value);
-RcppExport SEXP _recollections_dictionary_insert(SEXP ptrSEXP, SEXP keySEXP, SEXP valueSEXP) {
-BEGIN_RCPP
-    Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type key(keySEXP);
-    Rcpp::traits::input_parameter< SEXP >::type value(valueSEXP);
-    dictionary_insert(ptr, key, value);
-    return R_NilValue;
-END_RCPP
-}
 // dictionary_assign
-void dictionary_assign(SEXP ptr, Rcpp::CharacterVector keys, Rcpp::List values);
+void dictionary_assign(SEXP ptr, SEXP keys, SEXP values);
 RcppExport SEXP _recollections_dictionary_assign(SEXP ptrSEXP, SEXP keysSEXP, SEXP valuesSEXP) {
 BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
-    Rcpp::traits::input_parameter< Rcpp::List >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type values(valuesSEXP);
     dictionary_assign(ptr, keys, values);
     return R_NilValue;
 END_RCPP
 }
 // dictionary_has
-Rcpp::LogicalVector dictionary_has(SEXP ptr, Rcpp::CharacterVector keys);
+SEXP dictionary_has(SEXP ptr, SEXP keys);
 RcppExport SEXP _recollections_dictionary_has(SEXP ptrSEXP, SEXP keysSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type keys(keysSEXP);
     rcpp_result_gen = Rcpp::wrap(dictionary_has(ptr, keys));
     return rcpp_result_gen;
 END_RCPP
 }
 // dictionary_delete
-void dictionary_delete(SEXP ptr, Rcpp::CharacterVector keys);
+void dictionary_delete(SEXP ptr, SEXP keys);
 RcppExport SEXP _recollections_dictionary_delete(SEXP ptrSEXP, SEXP keysSEXP) {
 BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type keys(keysSEXP);
     dictionary_delete(ptr, keys);
     return R_NilValue;
 END_RCPP
 }
 // dictionary_get
-SEXP dictionary_get(SEXP ptr, Rcpp::CharacterVector keys, SEXP fallback);
+SEXP dictionary_get(SEXP ptr, SEXP keys, SEXP fallback);
 RcppExport SEXP _recollections_dictionary_get(SEXP ptrSEXP, SEXP keysSEXP, SEXP fallbackSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type keys(keysSEXP);
     Rcpp::traits::input_parameter< SEXP >::type fallback(fallbackSEXP);
     rcpp_result_gen = Rcpp::wrap(dictionary_get(ptr, keys, fallback));
     return rcpp_result_gen;
@@ -209,22 +198,23 @@ BEGIN_RCPP
 END_RCPP
 }
 // dictionary_keys
-Rcpp::CharacterVector dictionary_keys(SEXP ptr);
-RcppExport SEXP _recollections_dictionary_keys(SEXP ptrSEXP) {
+SEXP dictionary_keys(SEXP ptr, bool labels);
+RcppExport SEXP _recollections_dictionary_keys(SEXP ptrSEXP, SEXP labelsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    rcpp_result_gen = Rcpp::wrap(dictionary_keys(ptr));
+    Rcpp::traits::input_parameter< bool >::type labels(labelsSEXP);
+    rcpp_result_gen = Rcpp::wrap(dictionary_keys(ptr, labels));
     return rcpp_result_gen;
 END_RCPP
 }
-// dictionary_list
-Rcpp::List dictionary_list(SEXP ptr);
-RcppExport SEXP _recollections_dictionary_list(SEXP ptrSEXP) {
+// dictionary_values
+SEXP dictionary_values(SEXP ptr);
+RcppExport SEXP _recollections_dictionary_values(SEXP ptrSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    rcpp_result_gen = Rcpp::wrap(dictionary_list(ptr));
+    rcpp_result_gen = Rcpp::wrap(dictionary_values(ptr));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -247,15 +237,14 @@ static const R_CallMethodDef CallEntries[] = {
     {"_recollections_counter_total", (DL_FUNC) &_recollections_counter_total, 1},
     {"_recollections_counter_most_common", (DL_FUNC) &_recollections_counter_most_common, 2},
     {"_recollections_dictionary_create", (DL_FUNC) &_recollections_dictionary_create, 2},
-    {"_recollections_dictionary_insert", (DL_FUNC) &_recollections_dictionary_insert, 3},
     {"_recollections_dictionary_assign", (DL_FUNC) &_recollections_dictionary_assign, 3},
     {"_recollections_dictionary_has", (DL_FUNC) &_recollections_dictionary_has, 2},
     {"_recollections_dictionary_delete", (DL_FUNC) &_recollections_dictionary_delete, 2},
     {"_recollections_dictionary_get", (DL_FUNC) &_recollections_dictionary_get, 3},
     {"_recollections_dictionary_size", (DL_FUNC) &_recollections_dictionary_size, 1},
     {"_recollections_dictionary_clear", (DL_FUNC) &_recollections_dictionary_clear, 1},
-    {"_recollections_dictionary_keys", (DL_FUNC) &_recollections_dictionary_keys, 1},
-    {"_recollections_dictionary_list", (DL_FUNC) &_recollections_dictionary_list, 1},
+    {"_recollections_dictionary_keys", (DL_FUNC) &_recollections_dictionary_keys, 2},
+    {"_recollections_dictionary_values", (DL_FUNC) &_recollections_dictionary_values, 1},
     {"_rcpp_module_boot_string_builder_module", (DL_FUNC) &_rcpp_module_boot_string_builder_module, 0},
     {"_rcpp_module_boot_priority_queue_module", (DL_FUNC) &_rcpp_module_boot_priority_queue_module, 0},
     {"_rcpp_module_boot_bounded_priority_queue_module", (DL_FUNC) &_rcpp_module_boot_bounded_priority_queue_module, 0},

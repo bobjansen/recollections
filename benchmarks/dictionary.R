@@ -39,6 +39,21 @@ scalar_write <- function() {
 }
 bulk_write <- function() d[k] <- v
 bulk_write()
-stopifnot(identical(d[k], as.list(v)), all(hasKey(d, k)))
+stopifnot(identical(d[k], v), all(hasKey(d, k)))
 print(microbenchmark(scalar_write(), bulk_write(), hasKey(d, k),
                      times = 15L, unit = "ms"))
+
+# Repeated batch queries against an existing integer-to-double price table.
+set.seed(42)
+ids <- sample.int(1000000L, 100000L)
+prices <- runif(length(ids))
+query <- sample(c(ids, -1L), 100000L, replace = TRUE)
+query[1] <- -1L
+typed <- dictionary(keys = ids, values = prices)
+boxed <- dictionary(keys = ids, values = prices, value = "list")
+print(microbenchmark(
+  typed = typed[query],
+  boxed = unlist(getValue(boxed, query, default = NA_real_), use.names = FALSE),
+  base = prices[match(query, ids)],
+  check = "identical", times = 31L, unit = "ms"
+))

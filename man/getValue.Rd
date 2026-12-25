@@ -12,10 +12,11 @@ getValue(container, key, ...)
 \item{key}{One key or a vector of keys.}
 
 \item{...}{For dictionaries, \code{default} supplies a fallback for each
-absent key. It defaults to \code{NULL}. Stored values are returned as is.}
+absent key. It defaults to a typed NA for atomic values and NULL for list values.}
 }
 \value{
-For dictionaries, one value for one key, an unnamed list for multiple
+Dictionaries with atomic values return a vector in request order.
+  List dictionaries return one object for one key, an unnamed list for multiple
   keys in request order, or \code{NULL} for no keys.
 }
 \description{

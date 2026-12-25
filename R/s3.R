@@ -52,8 +52,9 @@ getIndex <- function(sequence) {
 #' @param container A container object.
 #' @param key One key or a vector of keys.
 #' @param ... For dictionaries, \code{default} supplies a fallback for each
-#'   absent key. It defaults to \code{NULL}. Stored values are returned as is.
-#' @return For dictionaries, one value for one key, an unnamed list for multiple
+#'   absent key. It defaults to a typed NA for atomic values and NULL for list values.
+#' @return Dictionaries with atomic values return a vector in request order.
+#'   List dictionaries return one object for one key, an unnamed list for multiple
 #'   keys in request order, or \code{NULL} for no keys.
 #' @export
 getValue <- function(container, key, ...) {
@@ -110,7 +111,7 @@ push <- function(container, value) {
 #' Set a value with the given key in the given container
 #' @param container A container object.
 #' @param key A key, or a vector of keys for a dictionary.
-#' @param value A single key stores the entire object. For multiple dictionary
+#' @param value In a list dictionary one key stores the entire object. For typed or multiple
 #'   keys, supply an equally long vector or list. Values are paired by position
 #'   without recycling. Later occurrences of a key overwrite earlier ones.
 #' @export

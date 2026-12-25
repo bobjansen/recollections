@@ -49,10 +49,6 @@ dictionary_create <- function(keys, values) {
     .Call(`_recollections_dictionary_create`, keys, values)
 }
 
-dictionary_insert <- function(ptr, key, value) {
-    invisible(.Call(`_recollections_dictionary_insert`, ptr, key, value))
-}
-
 dictionary_assign <- function(ptr, keys, values) {
     invisible(.Call(`_recollections_dictionary_assign`, ptr, keys, values))
 }
@@ -77,10 +73,10 @@ dictionary_clear <- function(ptr) {
     invisible(.Call(`_recollections_dictionary_clear`, ptr))
 }
 
-dictionary_keys <- function(ptr) {
-    .Call(`_recollections_dictionary_keys`, ptr)
+dictionary_keys <- function(ptr, labels = FALSE) {
+    .Call(`_recollections_dictionary_keys`, ptr, labels)
 }
 
-dictionary_list <- function(ptr) {
-    .Call(`_recollections_dictionary_list`, ptr)
+dictionary_values <- function(ptr) {
+    .Call(`_recollections_dictionary_values`, ptr)
 }

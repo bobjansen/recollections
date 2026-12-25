@@ -158,10 +158,10 @@ and a drink that hasn't sold yet gets a zero.
 Now look up the prices in the same order and calculate revenue.
 
 ```r
-prices <- dictionary()
+prices <- dictionary(value = "double")
 prices[menu] <- c(3, 2, 4, 3.50)
 units <- sold[menu]
-revenue <- units * unlist(prices[menu], use.names = FALSE)
+revenue <- units * prices[menu]
 data.frame(drink = menu, units, revenue)
 sum(revenue)  # 17
 ```
@@ -197,8 +197,34 @@ uses a fixed menu. A counter also accepts new items as they appear.
 
 ### Dictionary
 
-For multiple keys, supply one value per key. Values are matched by position
-without recycling. A single key can still hold an entire vector or list.
+Build a lookup table from two vectors. The dictionary infers the types,
+so you can use the result directly in calculations.
+
+```r
+library(recollections)
+prices <- dictionary(keys = c(101L, 203L), values = c(3.50, 2))
+order <- c(203L, 101L, 203L)
+sum(prices[order])                              # 7.5
+prices[c(101, 999)]                             # 3.5 NA
+getValue(prices, c(101, 999), default = 0)      # 3.5 0
+
+stock <- dictionary(key = "integer", value = "integer")
+stock[c(101, 203)] <- c(20L, 12L)
+stock[order]                                    # 12 20 12
+```
+
+Keys can be character, integer or double. Values can be logical, integer,
+double, character or list. Double keys use exact equality. Missing keys in a
+query return a typed NA for atomic values. Use `hasKey()` to distinguish an
+absent entry from a stored NA. Assign one value per key without recycling.
+
+**Compatibility.** When constructing from atomic vectors, use
+`value = "list"` for the previous list results and `key = "character"`
+for string keys. The names `key` and `value` are now constructor arguments.
+Use `dictionary(lst = list(key = 1, value = 2))` to store them as entries.
+
+An empty `dictionary()` still accepts arbitrary R objects. In this mode a
+single key can hold an entire vector or list.
 
 ```r
 library(recollections)

@@ -1,0 +1,78 @@
+library(recollections)
+
+keySets <- list(letters[1:4], 1:4, c(-Inf, 0, 0.125, Inf))
+valueSets <- list(c(TRUE, FALSE, NA), c(5L, NA_integer_, 7L),
+                  c(1.25, NaN, Inf), c("tea", NA_character_, "\u732b"),
+                  list(NULL, data.frame(x = 1:3), list("a")))
+for (k in keySets) {
+  for (v in valueSets) {
+    d <- dictionary(keys = k[1:3], values = v)
+    missingValue <- if (is.list(v)) list(NULL) else v[NA_integer_]
+    expect_identical(keys(d), k[1:3])
+    expect_identical(d[k[c(2, 1, 4, 3)]], c(v[2:1], missingValue, v[3]))
+    expect_identical(hasKey(d, k), c(TRUE, TRUE, TRUE, FALSE))
+    copy <- dictionary(key = typeof(k), value = typeof(v))
+    update(copy, d)
+    expect_identical(copy[k], d[k])
+    delete(copy, k[c(1, 1, 3)])
+    expect_identical(keys(copy), k[2])
+    expect_identical(copy[k[2]], v[[2]])
+    copy[k[c(1, 4, 1)]] <- v
+    expect_identical(keys(copy), k[c(2, 1, 4)])
+    expect_identical(copy[k[c(1, 4)]], v[c(3, 2)])
+    clear(copy)
+    expect_identical(keys(copy), k[0])
+    expect_identical(copy[k[0]], if (is.list(v)) NULL else v[0])
+    update(copy, k[1:3], v)
+    expect_identical(copy[k], d[k])
+  }
+}
+
+d <- dictionary(key = "integer", value = "integer")
+d[c(1, 2)] <- c(5, NA)
+expect_identical(d[1:3], c(5L, NA_integer_, NA_integer_))
+expect_identical(getValue(d, 1:3, default = 0), c(5L, NA_integer_, 0L))
+expect_error(getValue(d, 1:3, default = 1:2))
+expect_error(getValue(d, 1:3, default = "x"))
+expect_error(d[c(1, 2.5)] <- 1:2)
+expect_error(d[1:2] <- c(1, 2.5))
+expect_error(d[1:2] <- c(1, 2^31))
+expect_error(d[1:2] <- c(1, NaN))
+expect_error(d[1:2] <- list(1L, "a"))
+expect_error(d[1] <- 1:2)
+expect_error(d[1:2] <- 1L)
+expect_error(d["1"])
+expect_error(delete(d, c(1, NA)))
+expect_error(hasKey(d, factor("1")))
+expect_error(update(d, c(1, Inf), 1:2))
+expect_identical(toList(d), list("1" = 5L, "2" = NA_integer_))
+expect_error(dictionary(key = "logical"))
+expect_error(dictionary(value = "bogus"))
+expect_error(dictionary(keys = c(1, NaN), values = 1:2))
+expect_error(dictionary(keys = c(1, NA), values = 1:2))
+
+x <- c(0, 1, 1 + .Machine$double.eps)
+d <- dictionary(keys = x, values = c(1, 2, 3))
+d[-0] <- 4L
+expect_identical(d[x], c(4, 2, 3))
+expect_identical(as.double(names(toList(d))), x)
+kept <- filter(d, function(v) v <= 3)
+expect_identical(keys(kept), x[2:3])
+expect_identical(kept[x], c(NA_real_, 2, 3))
+mapped <- map(d, function(v) {clear(d); v})
+expect_identical(keys(mapped), x)
+expect_identical(mapped[x], list(4, 2, 3))
+expect_true(empty(d))
+
+d <- dictionary(keys = 1:2, values = 3:4, value = "list")
+expect_identical(d[1:2], list(3L, 4L))
+d[3] <- 1:3
+expect_identical(d[3], 1:3)
+d <- dictionary(keys = letters[1:2], values = 1:2)
+update(d, list(b = 3, c = 4L))
+expect_identical(d[letters[1:3]], c(1L, 3L, 4L))
+d <- dictionary(key = "integer", value = "character")
+for (i in 1:50) d[i] <- as.character(i)
+delete(d, seq(1L, 50L, 2L))
+invisible(gc())
+expect_identical(d[keys(d)], as.character(seq(2L, 50L, 2L)))
