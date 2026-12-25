@@ -83,13 +83,6 @@ public:
     return result;
   }
 
-  Rcpp::List list() const {
-    Rcpp::List result(size());
-    for (size_t i = 0; i < size(); ++i) result[i] = counts[i];
-    if (!empty()) result.attr("names") = keys();
-    return result;
-  }
-
   template <typename Visitor>
   void forEach(Visitor visit) const {
     for (const auto& kv : positions) visit(kv.first, counts[kv.second]);

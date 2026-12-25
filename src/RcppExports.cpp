@@ -12,20 +12,21 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // counter_create
-SEXP counter_create();
-RcppExport SEXP _recollections_counter_create() {
+SEXP counter_create(std::string type);
+RcppExport SEXP _recollections_counter_create(SEXP typeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    rcpp_result_gen = Rcpp::wrap(counter_create());
+    Rcpp::traits::input_parameter< std::string >::type type(typeSEXP);
+    rcpp_result_gen = Rcpp::wrap(counter_create(type));
     return rcpp_result_gen;
 END_RCPP
 }
 // counter_update
-void counter_update(SEXP ptr, Rcpp::CharacterVector items);
+void counter_update(SEXP ptr, SEXP items);
 RcppExport SEXP _recollections_counter_update(SEXP ptrSEXP, SEXP itemsSEXP) {
 BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< Rcpp::CharacterVector >::type items(itemsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type items(itemsSEXP);
     counter_update(ptr, items);
     return R_NilValue;
 END_RCPP
@@ -41,22 +42,22 @@ BEGIN_RCPP
 END_RCPP
 }
 // counter_get
-Rcpp::IntegerVector counter_get(SEXP ptr, const std::vector<std::string>& keys);
+Rcpp::IntegerVector counter_get(SEXP ptr, SEXP keys);
 RcppExport SEXP _recollections_counter_get(SEXP ptrSEXP, SEXP keysSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< const std::vector<std::string>& >::type keys(keysSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type keys(keysSEXP);
     rcpp_result_gen = Rcpp::wrap(counter_get(ptr, keys));
     return rcpp_result_gen;
 END_RCPP
 }
 // counter_insert
-void counter_insert(SEXP ptr, std::string key, int value);
+void counter_insert(SEXP ptr, SEXP key, int value);
 RcppExport SEXP _recollections_counter_insert(SEXP ptrSEXP, SEXP keySEXP, SEXP valueSEXP) {
 BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type ptr(ptrSEXP);
-    Rcpp::traits::input_parameter< std::string >::type key(keySEXP);
+    Rcpp::traits::input_parameter< SEXP >::type key(keySEXP);
     Rcpp::traits::input_parameter< int >::type value(valueSEXP);
     counter_insert(ptr, key, value);
     return R_NilValue;
@@ -82,7 +83,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // counter_keys
-Rcpp::CharacterVector counter_keys(SEXP ptr);
+SEXP counter_keys(SEXP ptr);
 RcppExport SEXP _recollections_counter_keys(SEXP ptrSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -234,7 +235,7 @@ RcppExport SEXP _rcpp_module_boot_bounded_priority_queue_module();
 RcppExport SEXP _rcpp_module_boot_sequence_module();
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_recollections_counter_create", (DL_FUNC) &_recollections_counter_create, 0},
+    {"_recollections_counter_create", (DL_FUNC) &_recollections_counter_create, 1},
     {"_recollections_counter_update", (DL_FUNC) &_recollections_counter_update, 2},
     {"_recollections_counter_size", (DL_FUNC) &_recollections_counter_size, 1},
     {"_recollections_counter_get", (DL_FUNC) &_recollections_counter_get, 2},

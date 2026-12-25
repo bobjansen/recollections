@@ -1,81 +1,129 @@
 #include <algorithm>
+#include <charconv>
 #include <string_view>
+#include <variant>
 #include <Rcpp.h>
 #include "counter.h"
+#include "numeric_counter.h"
 
-using CounterPtr = Rcpp::XPtr<NativeCounter>;
+struct CharacterCounter : NativeCounter {
+  using RankKey = std::string_view;
+
+  void update(SEXP items) { NativeCounter::update(Rcpp::CharacterVector(items)); }
+  Rcpp::IntegerVector at(SEXP keys) const {
+    return NativeCounter::at(Rcpp::as<std::vector<std::string>>(keys));
+  }
+  void insert(SEXP key, int value) { NativeCounter::insert(Rcpp::as<std::string>(key), value); }
+};
+
+using Counter = std::variant<CharacterCounter, NumericCounter<int>, NumericCounter<double>>;
+using CounterPtr = Rcpp::XPtr<Counter>;
 
 static SEXP counter_tag() {
-  static SEXP tag = Rf_install("recollections.NativeCounter");
+  static SEXP tag = Rf_install("recollections.TypedCounter");
   return tag;
 }
 
-static NativeCounter& checked_counter(SEXP ptr) {
+template <typename F>
+static auto with_counter(SEXP ptr, F action) {
   if (TYPEOF(ptr) != EXTPTRSXP || R_ExternalPtrTag(ptr) != counter_tag() ||
       !R_ExternalPtrAddr(ptr))
     Rcpp::stop("Invalid or expired counter pointer");
-  return *CounterPtr(ptr);
+  return std::visit(action, *CounterPtr(ptr));
 }
 
 // [[Rcpp::export(rng = false)]]
-SEXP counter_create() {
-  CounterPtr ptr(new NativeCounter(), true, counter_tag());
+SEXP counter_create(std::string type) {
+  CounterPtr ptr(new Counter(), true, counter_tag());
+  if (type == "integer") ptr->emplace<NumericCounter<int>>();
+  else if (type == "double") ptr->emplace<NumericCounter<double>>();
+  else if (type != "character") Rcpp::stop("Unknown counter type");
+  ptr.attr("key_type") = type;
   ptr.attr("class") = "Counter";
   return ptr;
 }
 
 // [[Rcpp::export(rng = false)]]
-void counter_update(SEXP ptr, Rcpp::CharacterVector items) {
-  checked_counter(ptr).update(items);
+void counter_update(SEXP ptr, SEXP items) {
+  with_counter(ptr, [&](auto& x) { x.update(items); });
 }
 
 // [[Rcpp::export(rng = false)]]
 std::size_t counter_size(SEXP ptr) {
-  return checked_counter(ptr).size();
+  return with_counter(ptr, [](const auto& x) { return x.size(); });
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::IntegerVector counter_get(SEXP ptr, const std::vector<std::string>& keys) {
-  return checked_counter(ptr).at(keys);
+Rcpp::IntegerVector counter_get(SEXP ptr, SEXP keys) {
+  return with_counter(ptr, [&](const auto& x) { return x.at(keys); });
 }
 
 // [[Rcpp::export(rng = false)]]
-void counter_insert(SEXP ptr, std::string key, int value) {
-  checked_counter(ptr).insert(key, value);
+void counter_insert(SEXP ptr, SEXP key, int value) {
+  with_counter(ptr, [&](auto& x) { x.insert(key, value); });
 }
 
 // [[Rcpp::export(rng = false)]]
 void counter_clear(SEXP ptr) {
-  checked_counter(ptr).clear();
+  with_counter(ptr, [](auto& x) { x.clear(); });
 }
 
 // [[Rcpp::export(rng = false)]]
 bool counter_empty(SEXP ptr) {
-  return checked_counter(ptr).empty();
+  return with_counter(ptr, [](const auto& x) { return x.empty(); });
 }
 
 // [[Rcpp::export(rng = false)]]
-Rcpp::CharacterVector counter_keys(SEXP ptr) {
-  return checked_counter(ptr).keys();
+SEXP counter_keys(SEXP ptr) {
+  return with_counter(ptr, [](const auto& x) -> SEXP { return x.keys(); });
+}
+
+static SEXP label(std::string_view key) {
+  return Rf_mkCharLenCE(key.data(), key.size(), CE_UTF8);
+}
+
+// Round-trip numeric keys when R requires character names.
+template <typename Number>
+static SEXP numeric_label(Number key) {
+  char buffer[64];
+  auto result = std::to_chars(buffer, buffer + sizeof(buffer), key);
+  if (result.ec != std::errc{}) Rcpp::stop("Cannot format numeric key");
+  return Rf_mkCharLen(buffer, result.ptr - buffer);
+}
+
+static SEXP label(int key) { return numeric_label(key); }
+static SEXP label(double key) {
+  if (std::isinf(key)) return Rf_mkChar(key > 0 ? "Inf" : "-Inf");
+  return numeric_label(key);
 }
 
 // [[Rcpp::export(rng = false)]]
 Rcpp::List counter_list(SEXP ptr) {
-  return checked_counter(ptr).list();
+  return with_counter(ptr, [](const auto& x) {
+    Rcpp::List result(x.size());
+    Rcpp::CharacterVector names(x.size());
+    R_xlen_t i = 0;
+    x.forEach([&](const auto& key, int count) {
+      SET_STRING_ELT(names, i, label(key));
+      result[i++] = count;
+    });
+    if (!x.empty()) result.attr("names") = names;
+    return result;
+  });
 }
 
 // [[Rcpp::export(rng = false)]]
 double counter_total(SEXP ptr) {
-  return checked_counter(ptr).total();
+  return with_counter(ptr, [](const auto& x) { return x.total(); });
 }
 
-// [[Rcpp::export(rng = false)]]
-Rcpp::IntegerVector counter_most_common(SEXP ptr, int k) {
-  const auto& counter = checked_counter(ptr);
+template <typename C>
+static Rcpp::IntegerVector most_common(const C& counter, int k) {
+  using Key = typename C::RankKey;
   if (k < 0) Rcpp::stop("k must be non-negative");
   const auto limit = std::min(counter.size(), static_cast<std::size_t>(k));
   struct Entry {
-    std::string_view key;
+    Key key;
     int count;
   };
   auto better = [](const Entry& a, const Entry& b) {
@@ -86,7 +134,7 @@ Rcpp::IntegerVector counter_most_common(SEXP ptr, int k) {
   std::vector<Entry> best;
   best.reserve(limit);
   if (limit) {
-    counter.forEach([&](const std::string& key, int count) {
+    counter.forEach([&](Key key, int count) {
       Entry candidate{key, count};
       if (best.size() == limit) {
         if (!better(candidate, best.front())) return;
@@ -102,10 +150,14 @@ Rcpp::IntegerVector counter_most_common(SEXP ptr, int k) {
   Rcpp::IntegerVector result(limit);
   Rcpp::CharacterVector names(limit);
   for (std::size_t i = 0; i < limit; ++i) {
-    const auto key = best[i].key;
-    SET_STRING_ELT(names, i, Rf_mkCharLenCE(key.data(), key.size(), CE_UTF8));
+    SET_STRING_ELT(names, i, label(best[i].key));
     result[i] = best[i].count;
   }
   result.attr("names") = names;
   return result;
+}
+
+// [[Rcpp::export(rng = false)]]
+Rcpp::IntegerVector counter_most_common(SEXP ptr, int k) {
+  return with_counter(ptr, [k](const auto& x) { return most_common(x, k); });
 }

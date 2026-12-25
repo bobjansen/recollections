@@ -16,8 +16,8 @@ A named integer vector in descending order of count.
 }
 \description{
 Returns up to \code{k} entries from a \code{\link{counter}} without
-changing it. Ties are resolved by ascending UTF-8 byte order, independent
-of locale. Ranking uses a heap of at most \code{k} entries.
+changing it. Ties use ascending numeric order for numeric keys and
+UTF-8 byte order for character keys, independent of locale. Ranking uses a heap of at most \code{k} entries.
 }
 \examples{
 words <- counter(c("pear", "apple", "pear", "plum"))

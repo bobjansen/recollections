@@ -3,14 +3,19 @@
 \name{counter}
 \alias{counter}
 \alias{update.Counter}
-\title{Count observations by character key}
+\title{Count observations by character, integer or double key}
 \usage{
-counter(...)
+counter(..., type = NULL)
 
 \method{update}{Counter}(object, items, ...)
 }
 \arguments{
 \item{...}{Named integer counts or one vector of observations.}
+
+\item{type}{Optional key type: \code{"character"}, \code{"integer"} or
+\code{"double"}. Inferred for plain integer and double observations.
+Empty counters, named counts, factors and lists default to character keys.
+Use \code{type = "character"} to convert numeric observations to strings.}
 
 \item{object}{A Counter.}
 
@@ -21,8 +26,19 @@ A Counter.
 }
 \description{
 Named arguments set integer counts. A single unnamed vector supplies
-observations. Missing observations are skipped. Absent keys return zero.
+observations. Numeric matrices are counted across all entries. Missing
+observations (including numeric NaN) are skipped. Absent keys return zero.
+Numeric counters accept plain integers and doubles. Integer counters reject
+fractional and out-of-range keys. Double keys use exact equality.
+Use \code{keys()} to get the original key type. List names are always strings.
 Counts may be negative. Updates mutate the counter by reference.
 Counters hold a native pointer valid only in the current session.
 For storage or transfer, save the counts returned by \code{toList()}.
+}
+\examples{
+pairs <- counter(outer(1:3, 1:3, "+"))
+pairs[c(2, 4, 6)]
+x <- counter(type = "double")
+update(x, c(0.5, 0.5, 2))
+keys(x)
 }
