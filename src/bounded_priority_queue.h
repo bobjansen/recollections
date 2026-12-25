@@ -7,7 +7,9 @@ using namespace Rcpp;
 //' @export
 class BoundedPriorityQueue {
 public:
-  BoundedPriorityQueue(int maxSize) : maxSize(maxSize) {}
+  BoundedPriorityQueue(int capacity) : maxSize(capacity) {
+    if (capacity <= 0) stop("Capacity must be positive");
+  }
 
   void clear() {
     innerMap.clear();
@@ -25,10 +27,14 @@ public:
   }
 
   List toList() const {
-    List list = List::create();
+    List list(size());
+    CharacterVector names(size());
+    size_t i = 0;
     for (auto const& kv : innerMap) {
-      list[std::to_string(kv.first)] = kv.second;
+      names[i] = std::to_string(kv.first);
+      list[i++] = kv.second;
     }
+    if (!empty()) list.attr("names") = names;
     return list;
   }
 
@@ -37,10 +43,10 @@ public:
   }
 
   void insert(int count, RObject value) {
-    if (size() == maxSize) {
-      innerMap.erase(innerMap.begin());
-    }
-    innerMap.insert({count, value});
+    if (size() == maxSize && count <= innerMap.begin()->first) return;
+    // New ties come first so the oldest is popped first and evicted last.
+    innerMap.emplace_hint(innerMap.lower_bound(count), count, value);
+    if (size() > maxSize) innerMap.erase(innerMap.begin());
   }
 
   RObject top() const {
@@ -63,6 +69,6 @@ public:
   }
 
 private:
-  const int maxSize;
-  std::map<int, RObject> innerMap;
+  const size_t maxSize;
+  std::multimap<int, RObject> innerMap;
 };

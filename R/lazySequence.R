@@ -26,6 +26,9 @@ integerSequence <- function() {
 #'   print(nextItem(seq))
 #' }
 stepSequence <- function(start, step = 1L) {
+  start <- scalarInteger(start)
+  step <- scalarInteger(step)
+  if (!step) stop("Step must be nonzero")
   structure(
     list(sequence = new(StepSequence, start, step)), class = 'Sequence'
   )
@@ -46,6 +49,9 @@ stepSequence <- function(start, step = 1L) {
 #'   print(nextItem(seq))
 #' }
 cycleSequence <- function(start, end, step = 1L) {
+  start <- scalarInteger(start)
+  end <- scalarInteger(end)
+  step <- scalarInteger(step)
   structure(
     list(sequence = new(CycleSequence, start, end, step)), class = 'Sequence'
   )
@@ -75,6 +81,7 @@ nextItem.Sequence <- function(sequence) {
   sequence$sequence$nextItem()
 }
 
+#' @export
 peek.Sequence <- function(sequence) {
   sequence$sequence$peek()
 }
@@ -86,7 +93,7 @@ print.Sequence <- function(x, ...) {
 
 #' @export
 take.Sequence <- function(sequence, n) {
-  sequence$sequence$take(n)
+  sequence$sequence$take(scalarInteger(n, 0L))
 }
 
 #' @export

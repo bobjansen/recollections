@@ -10,7 +10,7 @@ priorityQueue <- function(...) {
 
   dots <- list(...)
   for (dot in dots) {
-    container$push(dot)
+    container$push(scalarInteger(dot))
   }
 
   structure(list(container = container), class = 'PriorityQueue')
@@ -40,7 +40,7 @@ print.PriorityQueue <- function(x, ...) {
 
 #' @export
 push.PriorityQueue <- function(container, value) {
-  container$container$push(value)
+  container$container$push(scalarInteger(value))
   container
 }
 
@@ -61,5 +61,5 @@ topAndPop.PriorityQueue <- function(container) {
 
 #' @export
 toList.PriorityQueue <- function(container) {
-  container$container$list()
+  container$container$toList()
 }

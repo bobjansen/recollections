@@ -18,16 +18,20 @@ dictionary <- function(..., lst = NULL, keys = NULL, values = NULL) {
     if (is.null(lstNames)) {
       stop('List needs to be named')
     }
-    new(Dictionary, lstNames, lst)
+    new(Dictionary, collectionKeys(lstNames), lst)
   } else if (!is.null(keys) && !is.null(values)) {
-    new(Dictionary, keys, values)
+    if (length(keys) != length(values)) stop("keys and values must have equal lengths")
+    new(Dictionary, collectionKeys(keys), values)
   } else if (!is.null(keys) || !is.null(values)) {
     stop('Set both keys or values or neither')
   } else {
     container <- new(Dictionary)
     dots <- list(...)
-    for (name in names(dots)) {
-      container$insert(name, dots[[name]])
+    if (length(dots) && (is.null(names(dots)) || any(!nzchar(names(dots))))) {
+      stop("Dictionary entries must be named")
+    }
+    for (i in seq_along(dots)) {
+      container$insert(collectionKeys(names(dots)[i], TRUE), dots[[i]])
     }
     container
   }
@@ -42,23 +46,12 @@ dictionary <- function(..., lst = NULL, keys = NULL, values = NULL) {
 
 #' @export
 getValue.Dictionary <- function(container, key) {
-  if (!is(key, 'character')) {
-    warning("Converting key of class '", class(key), "' to 'character'")
-    key <- as.character(key)
-  }
-  tryCatch({
-    container$container$at(key)
-  }, error = function(e) NULL
-  )
+  container$container$at(collectionKeys(key))
 }
 
 #' @export
 setValue.Dictionary <- function(container, key, value) {
-  if (!is(key, 'character')) {
-    warning("Converting key of class '", class(key), "' to 'character'")
-    key <- as.character(key)
-  }
-  container$container$insert(key, value);
+  container$container$insert(collectionKeys(key, TRUE), value)
   container
 }
 
@@ -75,6 +68,7 @@ empty.Dictionary <- function(container) {
 #' @export
 clear.Dictionary <- function(container) {
   container$container$clear()
+  invisible(container)
 }
 
 #' @export

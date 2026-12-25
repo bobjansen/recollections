@@ -20,10 +20,12 @@ public:
     }
   }
 
-  List toList() {
-    List list = List::create();
-    while (!empty()) {
-      list.push_back(topAndPop());
+  List toList() const {
+    auto copy = innerHeap;
+    List list(size());
+    for (int i = 0; !copy.empty(); ++i) {
+      list[i] = copy.top();
+      copy.pop();
     }
     return list;
   };

@@ -1,3 +1,4 @@
+#include <climits>
 #include <RcppCommon.h>
 using namespace Rcpp;
 
@@ -5,37 +6,36 @@ template <class T>
 class Sequence {
 public:
   RObject nextItem() {
-    index++;
-    if (next_item != nullptr) {
-      RObject tmp = next_item;
-      next_item = nullptr;
-      return tmp;
-    }
-    return static_cast<T*>(this)->nextImpl();
-  };
+    if (index == INT_MAX) stop("Sequence index overflow");
+    RObject result = peek();
+    next_item = R_NilValue;
+    ++index;
+    return result;
+  }
 
   int getIndex() const {
     return index;
   }
 
   RObject peek() {
-    if (next_item == nullptr) {
+    if (next_item.isNULL()) {
       next_item = static_cast<T*>(this)->nextImpl();
     }
     return next_item;
   }
 
   RObject take(int n) {
-    std::vector<RObject> output(n);
+    if (n < 0) stop("Invalid take size");
+    List output(n);
     for (int i = 0; i < n; i++) {
       output[i] = nextItem();
     }
-    return wrap(output);
+    return output;
   }
 
 private:
   int index = 0;
-  RObject next_item = nullptr;
+  RObject next_item = R_NilValue;
 };
 
 class IntSequence : public Sequence<IntSequence> {
@@ -47,6 +47,7 @@ public:
   IntSequence(int lastVal) : lastVal(lastVal) {}
 
   RObject nextImpl() {
+    if (lastVal == INT_MAX) stop("Integer overflow");
     lastVal++;
     return wrap(lastVal);
   }
@@ -54,13 +55,14 @@ public:
 
 class StepSequence : public Sequence<StepSequence> {
 private:
-  int lastVal;
+  long long lastVal;
   const int step;
 
 public:
   StepSequence(int initVal, int step) : lastVal(initVal), step(step) {}
 
   RObject nextImpl() {
+    if (lastVal > INT_MAX || lastVal <= INT_MIN) stop("Integer overflow");
     int retVal = lastVal;
     lastVal += step;
     return wrap(retVal);
@@ -76,45 +78,42 @@ private:
 
 public:
   CycleSequence(int initVal, int maxVal, int step) :
-  lastVal(initVal), start(lastVal), maxVal(maxVal), step(step) {}
+  lastVal(initVal), start(lastVal), maxVal(maxVal), step(step) {
+    if (maxVal <= start || step == 0) stop("Invalid cycle");
+  }
 
   RObject nextImpl() {
     int retVal = lastVal;
-    lastVal += step;
-    if (lastVal > maxVal) {
-      lastVal = lastVal - maxVal + start;
-    }
+    const long long width = static_cast<long long>(maxVal) - start;
+    const long long offset = static_cast<long long>(lastVal) - start + step;
+    lastVal = start + ((offset % width) + width) % width;
     return wrap(retVal);
   }
 };
 
 class PrimeSequence : public Sequence<PrimeSequence> {
 private:
-  long lastPrime = 2;
-  std::vector<long> primes;
+  long long candidate = 2;
+  std::vector<int> primes;
 
 public:
-  PrimeSequence() {
-    primes.push_back(2);
-  }
-
   RObject nextImpl() {
-    long candidate = lastPrime + (lastPrime == 2 ? 1 : 2);
-    while (candidate > 0) {
-      for (size_t i = 0; i < primes.size(); i++) {
-        int prime = primes[i];
-        if (prime * prime > candidate) {
-          primes.push_back(candidate);
-          int retVal = lastPrime;
-          lastPrime = candidate;
-          return wrap(retVal);
-        }
-        if (candidate % prime == 0) {
+    while (candidate <= INT_MAX) {
+      const int value = candidate;
+      candidate += value == 2 ? 1 : 2;
+      bool isPrime = true;
+      for (int prime : primes) {
+        if (prime > value / prime) break;
+        if (value % prime == 0) {
+          isPrime = false;
           break;
         }
       }
-      candidate += 2;
+      if (isPrime) {
+        primes.push_back(value);
+        return wrap(value);
+      }
     }
-    throw std::range_error("Prime larger than storable in long");
+    stop("Prime exceeds integer range");
   }
 };

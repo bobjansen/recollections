@@ -3,11 +3,25 @@
 #include <Rcpp.h>
 #include "bounded_priority_queue.h"
 #include "dictionary.h"
+#include "counter.h"
 #include "priority_queue.h"
 #include "string_builder.h"
 #include "sequence.h"
 
 RCPP_MODULE(dictionary_module) {
+  class_<NativeCounter>("NativeCounter")
+    .constructor()
+    .method("update", &NativeCounter::update)
+    .method("insert", &NativeCounter::insert)
+    .method("at", &NativeCounter::at)
+    .method("keys", &NativeCounter::keys)
+    .method("list", &NativeCounter::list)
+    .method("total", &NativeCounter::total)
+    .method("clear", &NativeCounter::clear)
+    .method("empty", &NativeCounter::empty)
+    .method("size", &NativeCounter::size)
+  ;
+
   class_<Dictionary>("Dictionary")
     .constructor()
     .constructor<std::vector<std::string>, GenericVector>()

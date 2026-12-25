@@ -10,8 +10,8 @@ boundedPriorityQueue(size = NULL, ...)
 \item{size}{Size of the queue. If not given, the size of the arguments is
 used.}
 
-\item{...}{Initial values of the priority queue.}
+\item{...}{Values named by integer priority.}
 }
 \description{
-A priority queue backed by C++'s \code{std::priority_queue}.
+Retains the largest priorities. Earlier entries win ties.
 }

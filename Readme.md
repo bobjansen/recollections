@@ -24,6 +24,14 @@ which can be accessed using `nextItem(sequence)`, `take(sequence, n)` and
 
 # Example use
 
+## Counter
+
+```R
+counts <- recollections::counter(c("a", "a", "b"))
+update(counts, c("a", "c", NA_character_))
+counts[c("a", "b", "c", "missing")] # 3 1 1 0
+```
+
 ## Dictionary
 
 ```R
@@ -46,7 +54,7 @@ dict['foo'] # 1L
 
 ```R
 cycleSeq <- cycleSequence(5, 25, 5)
-unlist(take(cycleSeq, 10L))  # [1]  5 10 15 20 25 10 15 20 25 10
+unlist(take(cycleSeq, 10L))  # [1]  5 10 15 20 5 10 15 20 5 10
 
 primeSeq <- recollections::primeSequence()
 for (i in 1:10) {

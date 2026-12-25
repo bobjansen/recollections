@@ -8,10 +8,11 @@ Description: Provide an R interface to C++ data structures.
 License: GPL (>=3)
 Encoding: UTF-8
 LazyData: true
+Depends: R (>= 4.1.0)
 Imports:
-    Rcpp (>= 1.0.6), methods
+    Rcpp (>= 1.0.6), methods, stats
 LinkingTo: Rcpp
 Suggests:
-    data.table, digest, knitr, microbenchmark, tinytest
+    data.table, digest, knitr, microbenchmark, rmarkdown, tinytest
 RoxygenNote: 7.1.2
 VignetteBuilder: knitr

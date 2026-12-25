@@ -1,13 +1,10 @@
-#ifndef bounded_priority_queue_h
-#define bounded_priority_queue_h
-
 #' Bounded Priority Queue object
 #'
-#' A priority queue backed by C++'s \code{std::priority_queue}.
+#' Retains the largest priorities. Earlier entries win ties.
 #'
 #' @param size Size of the queue. If not given, the size of the arguments is
 #' used.
-#' @param ... Initial values of the priority queue.
+#' @param ... Values named by integer priority.
 #'
 #' @export
 boundedPriorityQueue <- function(size = NULL, ...) {
@@ -15,12 +12,13 @@ boundedPriorityQueue <- function(size = NULL, ...) {
   if (is.null(size)) {
     size = length(dots)
   }
-  stopifnot(size > 1L)
+  size <- scalarInteger(size, 1L)
 
   container <- new(BoundedPriorityQueue, size)
 
-  for (name in names(dots)) {
-    container$insert(as.integer(name), dots[[name]])
+  for (i in seq_along(dots)) {
+    priority <- scalarInteger(as.numeric(names(dots)[i]))
+    container$insert(priority, dots[[i]])
   }
 
   structure(list(container = container), class = 'boundedPriorityQueue')
@@ -50,7 +48,7 @@ print.boundedPriorityQueue <- function(x, ...) {
 
 #' @export
 setValue.boundedPriorityQueue <- function(container, key, value) {
-  container$container$insert(key, value)
+  container$container$insert(scalarInteger(key), value)
   container
 }
 
@@ -73,5 +71,3 @@ topAndPop.boundedPriorityQueue <- function(container) {
 toList.boundedPriorityQueue <- function(container) {
   container$container$toList()
 }
-
-#endif

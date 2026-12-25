@@ -2,16 +2,25 @@
 % Please edit documentation in R/counter.R
 \name{counter}
 \alias{counter}
-\title{Counter object inspired on Python collections.Counter}
+\alias{update.Counter}
+\title{Count observations by character key}
 \usage{
 counter(...)
+
+\method{update}{Counter}(object, items, ...)
 }
 \arguments{
-\item{...}{Initial values of the counter.}
+\item{...}{Named integer counts or one vector of observations.}
+
+\item{object}{A Counter.}
+
+\item{items}{Observations to add. Counts above the integer limit raise an error.}
 }
 \value{
-A dictionary of class counter.
+A Counter.
 }
 \description{
-Counter object inspired on Python collections.Counter
+Named arguments set integer counts. A single unnamed vector supplies
+observations. Missing observations are skipped. Absent keys return zero.
+Counts may be negative. Updates mutate the counter by reference.
 }

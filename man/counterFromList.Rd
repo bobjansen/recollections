@@ -2,17 +2,16 @@
 % Please edit documentation in R/counter.R
 \name{counterFromList}
 \alias{counterFromList}
-\title{Create a counter object from a list of strings}
+\title{Create a counter from observations}
 \usage{
 counterFromList(lst)
 }
 \arguments{
-\item{lst}{A list of items, will be coerced to \code{character}.}
+\item{lst}{Observations coerced to character. Missing strings are skipped.}
 }
 \value{
-A dictionary with the as keys the distinct elements of the input list
-and as values the count of these elements.
+A Counter.
 }
 \description{
-Create a counter object from a list of strings
+Create a counter from observations
 }
